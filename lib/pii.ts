@@ -89,8 +89,20 @@ function stripNameNoise(value: string): string {
     .trim();
 }
 
-export function displayPartyName(name: string | null | undefined): string | null {
+/** Company tax ID for display: PY RUCs of legal entities start with 80; CNPJ has 14 digits. */
+export function companyRuc(id: string | null | undefined): string | null {
+  const trimmed = id?.trim() ?? "";
+  const py = trimmed.match(/^(?:PY-RUC-)?(80\d{6}-\d)$/i);
+  if (py) return `RUC ${py[1]}`;
+  return /^CNPJ \d{14}$/.test(trimmed) ? trimmed : null;
+}
+
+/** Pass the supplier id when known: a company RUC keeps names without "S.A." or similar in full. */
+export function displayPartyName(name: string | null | undefined, id?: string | null): string | null {
   if (!name) return null;
+  if (companyRuc(maskSupplierId(id)) || id?.startsWith("seed-ruc-")) {
+    return maskContactText(name)?.trim() || null;
+  }
   // Legal entities first so corporate "RUC 80012345-6" is never treated as a CI.
   if (looksLikeLegalEntity(name)) {
     return maskContactText(name)?.trim() || null;
