@@ -495,6 +495,8 @@ export function parseArceRelease(payload: unknown, source: SourceKind = "live"):
   return out;
 }
 
+const PACKAGE_UNITS = new Set(["EMB", "CX", "CAIXA", "PCT", "PACOTE", "FD", "FARDO", "KIT", "CJ", "JG"]);
+
 function catalogCode(value: unknown): string | null {
   if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return String(value);
   const text = asString(value)?.trim();
@@ -511,6 +513,10 @@ export function parseComprasMaterialPage(payload: unknown, family: string): Tend
       if (!row) return [];
       const unit = asNumber(row.precoUnitario);
       if (unit == null || !Number.isFinite(unit) || unit <= 0) return [];
+      // A price per box or package is not comparable with a unit median. Single items
+      // come as UN, COMPR (tablet), FR (bottle), AMP, …; packages as the codes below.
+      const supplyUnit = asString(row.siglaUnidadeFornecimento)?.trim().toUpperCase();
+      if (supplyUnit && PACKAGE_UNITS.has(supplyUnit)) return [];
       // The API sends catalog codes as numbers; older payloads used strings.
       const code = catalogCode(row.codigoItemCatalogo) ?? catalogCode(row.codigoItem) ?? `row-${index}`;
       // idCompra is a 17-digit number, past what a JS number holds exactly; idItemCompra fits.

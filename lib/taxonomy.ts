@@ -51,16 +51,26 @@ export function extractClassifications(item: Record<string, unknown>): ItemClass
 }
 
 /**
- * Sample CATMAT item codes used to pull Compras.gov.br unit prices by family.
- * Only families with a verified sample mapping are listed; others return [].
- * "informatica" has none: 481608 returned storage systems, priced far above the
- * notebooks, monitors and switches of "Equipos informáticos".
+ * CATMAT item codes used to pull Compras.gov.br unit prices by family, one per
+ * family, each matching the family's first reference item. Checked against the
+ * Compras.gov.br catalog (4_consultarItemMaterial) and price API on 2026-12-18:
+ *
+ *   267778  PARACETAMOL, comprimido 500 mg                 (290 prices / 400 days)
+ *   439626  SERINGA, polipropileno, 10 ml                  (349)
+ *   601763  NOTEBOOK, tela superior a 14 pol, 4–8 GB RAM   (42)
+ *   366890  MESA ESCRITÓRIO, estrutura tubo aço, tampo MDF (20)
+ *   449798  DETERGENTE, lavagem de louças                  (382)
+ *
+ * The earlier samples were not what their family said: 481608 is a 1 PB storage
+ * array, 275035 a steel washer, 399016 a lab reagent, and 206504 / 243756 return
+ * no prices. Re-check a code against the catalog before adding it here.
  */
 export const FAMILY_CATMAT: Record<string, readonly string[]> = {
-  medicamentos: ["275035"],
-  "insumos-medicos": ["275035"],
-  mobiliario: ["206504", "243756"],
-  limpieza: ["399016"],
+  medicamentos: ["267778"],
+  "insumos-medicos": ["439626"],
+  informatica: ["601763"],
+  mobiliario: ["366890"],
+  limpieza: ["449798"],
 };
 
 export function catmatCodesForFamily(family: string): string[] {

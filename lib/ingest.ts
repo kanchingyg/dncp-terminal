@@ -106,6 +106,8 @@ async function syncComprasMaterial(): Promise<{
   rows: TenderInsert[];
   note: string;
 }> {
+  // Medicamentos and insumos are priced per tablet / syringe in Compras.gov.br,
+  // far from their family medians, so sync leaves them out.
   const families = ["mobiliario", "informatica", "limpieza"] as const;
   const rows: TenderInsert[] = [];
   const to = new Date();
