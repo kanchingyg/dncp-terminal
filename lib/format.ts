@@ -31,6 +31,14 @@ export function formatCompact(value: number | null): string {
   return formatPyg(value);
 }
 
+/** Read a typed Gs/USD rate: "6.300", "6.300,50", "6300,5" and "6251.29" all work. */
+export function parseRate(text: string): number | null {
+  const raw = text.trim();
+  const plain =
+    raw.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(raw) ? raw.replace(/\./g, "").replace(",", ".") : raw;
+  return /^\d+(\.\d+)?$/.test(plain) ? Number(plain) : null;
+}
+
 export function pygToUsd(pyg: number | null, pygPerUsd: number): number | null {
   if (pyg == null || !Number.isFinite(pyg) || !Number.isFinite(pygPerUsd) || pygPerUsd <= 0) return null;
   const usd = pyg / pygPerUsd;

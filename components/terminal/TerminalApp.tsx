@@ -11,6 +11,7 @@ import { RailPreview, TapeView } from "@/components/terminal/TapeView";
 import { SupplierView } from "@/components/terminal/SupplierView";
 import { WatchView } from "@/components/terminal/WatchView";
 import { FAMILIES } from "@/lib/families";
+import { parseRate } from "@/lib/format";
 import { listQueryString } from "@/lib/list-query";
 import type {
   BenchmarkDto,
@@ -236,8 +237,13 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
   }
 
   async function commitFx() {
-    const value = Number(fxDraft);
-    if (!Number.isFinite(value)) return;
+    const value = parseRate(fxDraft);
+    if (value === fx.pygPerUsd) return;
+    if (value == null || value < 1000 || value > 20000) {
+      setFxDraft(String(fx.pygPerUsd));
+      setError("Gs/USD debe estar entre 1.000 y 20.000");
+      return;
+    }
     try {
       const next = await readJson<FxQuote>(
         await fetch("/api/fx", {
@@ -248,6 +254,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
       );
       setFx(next);
       setFxDraft(String(next.pygPerUsd));
+      setError("");
     } catch (reason: unknown) {
       setError(reason instanceof Error ? reason.message : "FX update failed");
     }
