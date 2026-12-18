@@ -223,6 +223,26 @@ h1, h2, h3, p { margin: 0; }
   color: var(--blue);
 }
 
+/* Fixed columns: title and buyer give way, so DESVÍO and the deadline stay on screen. */
+.tape-main { table-layout: fixed; }
+.tape-main th:nth-child(1) { width: 62px; }
+.tape-main th:nth-child(3) { width: 17%; }
+.tape-main th:nth-child(4), .tape-main th:nth-child(5) { width: 86px; }
+.tape-main th:nth-child(6) { width: 178px; text-align: left; }
+.tape-main th:nth-child(7) { width: 84px; }
+.tape-main .spread-cell { text-align: left; }
+.tape-main .spread-cell .tag, .rail .spread-cell .tag { white-space: normal; }
+.tape-main .clip:not(.sub) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
+
+.watch-form { display: flex; flex-wrap: wrap; gap: 6px; }
+.watch-form input { flex: 1 1 160px; min-width: 0; max-width: 280px; }
+.watch-form select { flex: 0 1 auto; min-width: 0; }
+
 .tape-cards { display: none; flex-direction: column; }
 
 .card {
@@ -397,6 +417,11 @@ h1, h2, h3, p { margin: 0; }
 .crash { padding: 24px; }
 .crash h1 { font-family: var(--font-display), sans-serif; letter-spacing: 0.12em; color: var(--amber); }
 .crash p { margin: 8px 0; }
+
+@media (max-width: 1100px) {
+  .clock { display: none; }
+  .tape-main :is(th, td):nth-child(3), .tape-main :is(th, td):nth-child(5) { display: none; }
+}
 
 @media (max-width: 800px) {
   .top {
