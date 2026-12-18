@@ -96,6 +96,22 @@ describe("foreign lots without a quantity", () => {
   });
 });
 
+describe("deadlines", () => {
+  test("a live call past its deadline is closed, in the row and in the filter", () => {
+    const at = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+    upsertTenders([
+      openBrlRow({ id: "past", title: "Plazo prueba", deadline: at(-1) }),
+      openBrlRow({ id: "future", title: "Plazo prueba", deadline: at(1) }),
+      openBrlRow({ id: "none", title: "Plazo prueba", deadline: null }),
+    ], "replace");
+    const ids = (status: "open" | "closed") =>
+      listTenders({ ...defaultListQuery(), country: "BR", q: "Plazo prueba", status }, defaultFx())
+        .rows.map((row) => `${row.id}:${row.status}`).sort();
+    expect(ids("open")).toEqual(["future:open", "none:open"]);
+    expect(ids("closed")).toEqual(["past:closed"]);
+  });
+});
+
 describe("Engineer Pass 1 · memory prune", () => {
   test("pruneMemoryCache caps sync_log, live tenders, and pliego", () => {
     const db = getDb();
