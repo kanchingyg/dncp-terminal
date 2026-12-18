@@ -240,6 +240,11 @@ export function parseRecordPackage(payload: unknown, source: SourceKind): Tender
   return compiledBlocks.flatMap((compiled) => rowsFromCompiled(compiled, source));
 }
 
+/** PNCP sends Brasília local times without an offset. */
+function brasiliaTime(value: string | null): string | null {
+  return value && /T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(value) ? `${value}-03:00` : value;
+}
+
 export function parsePncpPage(payload: unknown, capturedAt: string): TenderInsert[] {
   const root = asRecord(payload);
   if (!root) return [];
@@ -276,7 +281,7 @@ export function parsePncpPage(payload: unknown, capturedAt: string): TenderInser
       budgetPyg: null,
       awardPyg: null,
       publishedAt: asString(row.dataPublicacaoPncp),
-      deadline: asString(row.dataEncerramentoProposta),
+      deadline: brasiliaTime(asString(row.dataEncerramentoProposta)),
       awardDate: awarded ? capturedAt : null,
       supplierName: null,
       supplierId: null,

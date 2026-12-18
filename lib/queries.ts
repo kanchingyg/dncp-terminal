@@ -128,6 +128,12 @@ function fxSortParams(fx: FxQuote): number[] {
   ];
 }
 
+/** An open call stops being open at its deadline. SEED dates are synthetic, so they stay as they are. */
+const STATUS_SQL = `CASE
+      WHEN t.status = 'open' AND t.source != 'seed' AND datetime(t.deadline) < datetime('now') THEN 'closed'
+      ELSE t.status
+    END`;
+
 /** Compras.gov.br rows without a quantity store the unit price itself; elsewhere a lot total is not a unit price. */
 const UNIT_PRICE_PLATFORM = "Compras.gov.br";
 
@@ -153,7 +159,7 @@ function toDto(row: SqlRow, fx: FxQuote): TenderDto {
   const awardPyg = effectivePyg(num(row, "native_award"), num(row, "award_pyg"), currency, fx);
   let unitBudgetPyg = num(row, "unit_budget_pyg");
   let unitAwardPyg = num(row, "unit_award_pyg");
-  const status = asStatus(str(row, "status"));
+  const status = asStatus(str(row, "current_status"));
   if (currency === "BRL" || currency === "UYU") {
     const nativeLot =
       status === "awarded"
@@ -259,6 +265,7 @@ const SELECT_BODY = `
   FROM (
     SELECT
       t.*,
+      ${STATUS_SQL} AS current_status,
       m.median_pyg AS median_pyg,
       m.n AS median_n,
       m.median_source AS median_source,
@@ -281,7 +288,7 @@ function whereParts(query: ListQuery): { sql: string; params: Array<string | num
   const parts = ["t.role = 'tender'"];
   const params: Array<string | number | null> = [];
   if (query.status !== "all") {
-    parts.push("t.status = ?");
+    parts.push(`${STATUS_SQL} = ?`);
     params.push(query.status);
   }
   if (query.family !== "all") {
@@ -537,7 +544,7 @@ export function getMeta(fx: FxQuote): MetaDto {
     if (source && isSource(source)) counts[source] = num(row, "n") ?? 0;
   }
   const open = num(
-    (db.prepare(`SELECT COUNT(*) AS n FROM tenders WHERE role = 'tender' AND status = 'open'`).get() as SqlRow) ?? {},
+    (db.prepare(`SELECT COUNT(*) AS n FROM tenders t WHERE role = 'tender' AND ${STATUS_SQL} = 'open'`).get() as SqlRow) ?? {},
     "n",
   );
   const awarded = num(
