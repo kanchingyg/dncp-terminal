@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { parseRate } from "@/lib/format";
 import { parseBcpFluctuante, defaultFx } from "@/lib/fx";
 import { landedCost } from "@/lib/landed";
 import { defaultListQuery } from "@/lib/list-query";
@@ -141,5 +142,12 @@ describe("cache", () => {
     expect(meta.counts.snapshot).toBeGreaterThan(0);
     expect(meta.open).toBeGreaterThan(0);
     expect(meta.awarded).toBeGreaterThan(0);
+  });
+});
+
+describe("manual FX input", () => {
+  test("reads Spanish and plain rates", () => {
+    expect(["6.300", "6.300,50", "6300,5", "6251.29", "6279"].map(parseRate)).toEqual([6300, 6300.5, 6300.5, 6251.29, 6279]);
+    expect(["", "abc", "6,3,1", "-6300"].map(parseRate)).toEqual([null, null, null, null]);
   });
 });
