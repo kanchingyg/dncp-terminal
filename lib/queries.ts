@@ -194,7 +194,7 @@ function toDto(row: SqlRow, fx: FxQuote): TenderDto {
     publishedAt,
     deadline,
     awardDate: str(row, "award_date"),
-    supplierName: displayPartyName(str(row, "supplier_name")),
+    supplierName: displayPartyName(str(row, "supplier_name"), str(row, "supplier_id")),
     supplierId: maskSupplierId(str(row, "supplier_id")),
     country: asCountry(str(row, "country")),
     platform,
@@ -488,7 +488,7 @@ export function listSuppliers(q: string, page: number, pageSize: number, fx: FxQ
         .map((part) => part.trim())
         .filter(isSource);
       return {
-        name: displayPartyName(str(row, "name")) ?? str(row, "name") ?? "",
+        name: displayPartyName(str(row, "name"), str(row, "supplier_id")) ?? str(row, "name") ?? "",
         supplierId: maskSupplierId(str(row, "supplier_id")),
         country: str(row, "country") ?? "",
         wins,
@@ -540,7 +540,7 @@ export function getMeta(fx: FxQuote): MetaDto {
   const last = db.prepare(`SELECT finished_at, message FROM sync_log ORDER BY id DESC LIMIT 1`).get() as SqlRow | undefined;
   const tickerRows = db
     .prepare(
-      `SELECT title, award_pyg, supplier_name, source, native_award, native_currency
+      `SELECT title, award_pyg, supplier_name, supplier_id, source, native_award, native_currency
        FROM tenders
        WHERE role = 'tender' AND status = 'awarded'
        ORDER BY COALESCE(award_date, published_at) DESC
@@ -558,7 +558,7 @@ export function getMeta(fx: FxQuote): MetaDto {
     ticker: tickerRows.map((row) => ({
       title: str(row, "title") ?? "",
       awardPyg: effectivePyg(num(row, "native_award"), num(row, "award_pyg"), str(row, "native_currency"), fx),
-      supplier: displayPartyName(str(row, "supplier_name")),
+      supplier: displayPartyName(str(row, "supplier_name"), str(row, "supplier_id")),
       source: asSource(str(row, "source")),
     })),
   };

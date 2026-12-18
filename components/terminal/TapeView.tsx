@@ -9,6 +9,7 @@ import {
   PaginationPrevious,
 } from "@ui-sdk/react/pagination";
 import { formatCompact, formatDay, formatUsd } from "@/lib/format";
+import { companyRuc } from "@/lib/pii";
 import type { TenderDto } from "@/lib/types";
 import { SourceTag, StatFlags, StatusTag } from "@/components/terminal/format-ui";
 
@@ -154,6 +155,7 @@ export function RailPreview({
       <div className="kv"><span>Unit budget</span><b>{formatCompact(row.unitBudgetPyg)}</b></div>
       <div className="kv"><span>Unit award</span><b>{formatCompact(row.unitAwardPyg)}</b></div>
       <div className="kv"><span>Supplier</span><b className="clip">{row.supplierName ?? "—"}</b></div>
+      {companyRuc(row.supplierId) ? <div className="kv"><span>Supplier ID</span><b>{companyRuc(row.supplierId)}</b></div> : null}
       <div className="kv"><span>Vs mediana</span><b><StatFlags row={row} /></b></div>
       {row.unspscId ? <div className="kv"><span>UNSPSC</span><b>{row.unspscId}{row.nivel5Id ? ` · N5 ${row.nivel5Id}` : ""}</b></div> : null}
       <p className="note">

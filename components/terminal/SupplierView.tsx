@@ -10,6 +10,7 @@ import {
 } from "@ui-sdk/react/pagination";
 import { familyLabel } from "@/lib/families";
 import { formatCompact, formatUsd } from "@/lib/format";
+import { companyRuc } from "@/lib/pii";
 import type { SupplierDto } from "@/lib/types";
 import { SourceTag } from "@/components/terminal/format-ui";
 
@@ -51,7 +52,8 @@ export function SupplierView({
                 <span className="sub">
                   {row.sources.map((source) => (
                     <SourceTag key={source} source={source} />
-                  ))}
+                  ))}{" "}
+                  {companyRuc(row.supplierId)}
                 </span>
               </td>
               <td className="num">{row.wins}</td>
@@ -75,6 +77,7 @@ export function SupplierView({
         {rows.map((row, index) => (
           <div key={`${row.supplierId ?? row.name}-${index}`} className="card">
             <strong className="clip">{row.name}</strong>
+            {companyRuc(row.supplierId) ? <div className="sub">{companyRuc(row.supplierId)}</div> : null}
             <div className="sub">{row.wins} wins · {row.winRate == null ? "win rate n/a" : `${(row.winRate * 100).toFixed(1)}%`} · {formatCompact(row.volumePyg)}</div>
             <div className="sub">{row.footprint.join(" · ")} · {row.categories.map(familyLabel).join(", ")}</div>
           </div>

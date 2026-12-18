@@ -202,7 +202,7 @@ function rowsFromCompiled(compiled: Record<string, unknown>, source: SourceKind)
       firstTenderItem?.unitPricePyg ??
       (budgetPyg != null && quantity != null ? budgetPyg / quantity : null);
     const supplierId = maskSupplierId(supplier ? asString(supplier.id) : null);
-    const supplierName = supplier ? displayPartyName(asString(supplier.name)) : null;
+    const supplierName = supplier ? displayPartyName(asString(supplier.name), asString(supplier.id)) : null;
     return {
       ...base,
       id: `${ocid}::${awardId}`,

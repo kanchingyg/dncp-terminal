@@ -5,7 +5,7 @@ import { parseBcpFluctuante, defaultFx } from "@/lib/fx";
 import { landedCost } from "@/lib/landed";
 import { defaultListQuery } from "@/lib/list-query";
 import { parseArceRss, parseRecordPackage } from "@/lib/parse-ocds";
-import { displayPartyName, maskContactText } from "@/lib/pii";
+import { companyRuc, displayPartyName, maskContactText } from "@/lib/pii";
 import { familyStats, getMeta, listTenders } from "@/lib/queries";
 import { seedTenders } from "@/lib/seed";
 import { sourcingCall } from "@/lib/sourcing";
@@ -159,6 +159,19 @@ describe("family medians", () => {
     for (const stat of stats) {
       const row = listTenders({ ...defaultListQuery(), family: stat.family, pageSize: 1 }, defaultFx()).rows[0];
       expect([row?.medianPyg, row?.medianN, row?.medianSource]).toEqual([stat.medianPyg, stat.n, stat.medianSource]);
+    }
+  });
+});
+
+describe("company identity", () => {
+  test("companies keep their name and RUC; people stay masked", () => {
+    expect(displayPartyName("Cuevas Hermanos", "PY-RUC-80002465-6")).toBe("Cuevas Hermanos");
+    expect(displayPartyName("Juan Perez", "PY-RUC-1234567-8")).toBe("J· Perez");
+    expect(displayPartyName("Juan Perez", null)).toBe("J· Perez");
+    expect(displayPartyName("Cuevas Hermanos CI 1234567", "PY-RUC-80002465-6")).not.toContain("1234567");
+    expect(companyRuc("PY-RUC-80002465-6")).toBe("RUC 80002465-6");
+    for (const id of ["PY-RUC-[omitted]", "PY-RUC-1234567-8", "[CPF omitted]", "seed-ruc-3", null]) {
+      expect(companyRuc(id)).toBeNull();
     }
   });
 });
