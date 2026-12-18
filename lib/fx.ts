@@ -65,7 +65,6 @@ export function defaultFx(): FxQuote {
 }
 
 export function readCachedFx(): FxQuote {
-  const override = readSetting("fx_pyg_override");
   const pyg = Number(readSetting("fx_pyg") ?? "");
   const brl = Number(readSetting("fx_brl") ?? "");
   const uyu = Number(readSetting("fx_uyu") ?? "");
@@ -74,19 +73,6 @@ export function readCachedFx(): FxQuote {
   const note = readSetting("fx_note") ?? defaultFx().note;
   const brlPerUsd = Number.isFinite(brl) && brl > 0 ? brl : DEFAULT_BRL_PER_USD;
   const uyuPerUsd = Number.isFinite(uyu) && uyu > 0 ? uyu : DEFAULT_UYU_PER_USD;
-  if (override) {
-    const manual = Number(override);
-    if (manual >= 1000 && manual <= 20000) {
-      return {
-        pygPerUsd: manual,
-        brlPerUsd,
-        uyuPerUsd,
-        source: "manual",
-        asOf: "manual",
-        note: "Cotización cargada a mano en este servidor.",
-      };
-    }
-  }
   if ((source === "bcp" || source === "market") && pyg >= 1000 && pyg <= 20000) {
     return {
       pygPerUsd: pyg,
@@ -147,7 +133,6 @@ async function fetchMarket(): Promise<FxQuote> {
 
 async function refreshFxOnce(force: boolean): Promise<FxQuote> {
   const cached = readCachedFx();
-  if (cached.source === "manual") return cached;
   const fetchedAt = Number(readSetting("fx_fetched_at") ?? "0");
   if (!force && cached.source !== "default" && Date.now() - fetchedAt < FRESH_MS) return cached;
   if (force && Date.now() - lastForcedAt < FORCE_COOLDOWN_MS) {
@@ -193,17 +178,30 @@ export async function refreshFx(force = false): Promise<FxQuote> {
   return fxInFlight;
 }
 
-export function setManualFx(pygPerUsd: number): FxQuote {
-  if (!Number.isFinite(pygPerUsd) || pygPerUsd < 1000 || pygPerUsd > 20000) {
-    throw new Error("FX out of range");
-  }
-  const current = readCachedFx();
-  writeSetting("fx_pyg_override", String(pygPerUsd));
-  writeSetting("fx_brl", String(current.brlPerUsd));
-  writeSetting("fx_uyu", String(current.uyuPerUsd));
-  return readCachedFx();
+/** Per-visitor Gs/USD override, kept in a cookie so one visitor's rate never changes another's. */
+export const FX_COOKIE = "fx_pyg";
+
+export function parseManualPyg(raw: string | null | undefined): number | null {
+  if (raw == null || raw === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 1000 && n <= 20000 ? n : null;
 }
 
-export function clearManualFx(): void {
-  getDb().prepare("DELETE FROM settings WHERE key = ?").run("fx_pyg_override");
+export function manualPygFromCookieHeader(header: string | null): number | null {
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === FX_COOKIE) return parseManualPyg(v.join("="));
+  }
+  return null;
+}
+
+export function withManualFx(base: FxQuote, pyg: number | null): FxQuote {
+  if (pyg == null) return base;
+  return { ...base, pygPerUsd: pyg, source: "manual", asOf: "manual", note: "Cotización cargada a mano en este navegador." };
+}
+
+/** Cached server quote with this request's cookie override applied. */
+export function readFx(request: Request): FxQuote {
+  return withManualFx(readCachedFx(), manualPygFromCookieHeader(request.headers.get("cookie")));
 }

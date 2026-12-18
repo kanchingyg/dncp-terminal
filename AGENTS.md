@@ -23,6 +23,7 @@ bun run start -- -p 3210 -H 127.0.0.1
 - No secrets in git. DNCP/PNCP/ARCE/Compras.gov.br are public.
 - SQLite is **not durable** on publish-app — restart rehydrates seed + snapshot; SYNC fills process memory.
 - POST writes require same-origin (`Sec-Fetch-Site` same-origin|none). Cap body size. Sync cooldown 15s. DNCP local bucket 12/min.
+- Per-visitor state (the Gs/USD override) lives in a cookie (`fx_pyg`), never in the shared SQLite settings. Server routes read it with `readFx(request)`.
 
 ## Live APIs (fixed hosts only — no visitor-controlled URLs)
 | Feed | Endpoint |

@@ -29,7 +29,7 @@ DNCP publishes every call and award as open data (CC-BY 4.0), but comparing a pr
    - ARCE (Uruguay): 5 releases from the OCDS RSS.
 3. **Medians.** Per family, the median **awarded unit price** from PY DNCP awards in the last 24 months. Families with no DNCP awards fall back to the SEED median (labelled SEED). The `otros` family has no median.
 4. **DESVÍO** = `(unit price − family median) / median × 100`. Shown as `DESVÍO +X.X% vs MEDIANA DNCP 24m, n=N`; table rows split it as `+X.X%` over `vs MEDIANA …, n=N`. Amber ≥ 25 %, red ≥ 40 %, cyan ≤ −15 %. No DESVÍO when the median rests on fewer than **5** awards.
-5. **FX.** BCP "referencial fluctuante" close → else a public market rate → else a fixed Gs 6,279/USD (labelled FIJA). The header field overrides it for the server process.
+5. **FX.** BCP "referencial fluctuante" close → else a public market rate → else a fixed Gs 6,279/USD (labelled FIJA). The header field overrides it for **your browser only** (an `fx_pyg` cookie, 30 days, 1,000–20,000 Gs/USD); other visitors keep the live rate.
 
 ## Limitations (read before trusting a number)
 
@@ -37,8 +37,7 @@ DNCP publishes every call and award as open data (CC-BY 4.0), but comparing a pr
 - **Unit price needs a quantity.** Lots without a usable quantity get no unit price and no DESVÍO.
 - **SEED is synthetic.** DESVÍO against a SEED median is a demo, not a market fact. Sync to get DNCP medians.
 - **Thin cache.** A sync pulls ~8 full records, not the whole register; medians fill in over repeated syncs. Restarting the process drops LIVE rows (back to SEED + SNAP).
-- **One process = one cache.** Two instances do not share data, rate bucket or FX override.
-- **The FX override is shared.** Typing a rate in the header changes it for every visitor of that process (kept within 1,000–20,000 Gs/USD). Fine for one team; not for a public site.
+- **One process = one cache.** Two instances do not share synced data or the DNCP rate bucket.
 - **Compras.gov.br coverage** is 3 families × 1 item. Medicines and medical supplies are excluded on purpose (`lib/ingest.ts` explains why).
 - **No auto-submission.** The offer drawer never sends anything to DNCP.
 

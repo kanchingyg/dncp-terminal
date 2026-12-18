@@ -1,4 +1,4 @@
-import { readCachedFx } from "@/lib/fx";
+import { readFx } from "@/lib/fx";
 import { json } from "@/lib/http";
 import { loadPliego } from "@/lib/pliego";
 import { getTender, listBenchmarks } from "@/lib/queries";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 type Context = { params: Promise<{ id: string }> };
 
-export async function GET(_request: Request, context: Context): Promise<Response> {
+export async function GET(request: Request, context: Context): Promise<Response> {
   const { id } = await context.params;
   let decoded: string;
   try {
@@ -16,7 +16,7 @@ export async function GET(_request: Request, context: Context): Promise<Response
   } catch {
     return json({ error: "Invalid tender id" }, 400);
   }
-  const fx = readCachedFx();
+  const fx = readFx(request);
   const found = getTender(decoded, fx);
   if (!found) return json({ error: "Not found" }, 404);
   const benchmarks = listBenchmarks(found.tender.family);
