@@ -42,7 +42,7 @@ bun run start -- -p 3210 -H 127.0.0.1
 ## UI rules
 - UI copy is Spanish (es-PY), including numbers and dates. Feed badges stay LIVE / SNAP / SEED / REF.
 - Bloomberg/OpenBB dark terminal. IBM Plex Mono + Barlow Condensed wordmark.
-- **No round pills**: `border-radius: 0` (max 2px). Grep forbids `rounded-full`.
+- **No round pills**: `border-radius: 0` (max 2px). `tests/guardrails.test.ts` fails on `rounded-full` or a larger radius.
 - Keyboard: `/` search, `mod+k` command palette, `1–5` panels, `j/k` rows, Enter offer drawer.
 - Dense 1px borders, `tabular-nums`, single-line toolbars; ≤800px = card list + bottom dock.
 - Badges: LIVE / SNAP / SEED / REF. Statistical flags only — see `ETHOS.md`.
