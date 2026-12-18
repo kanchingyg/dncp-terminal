@@ -511,7 +511,8 @@ h1, h2, h3, p { margin: 0; }
 .tone-risk { color: var(--red); }
 .tone-spread { color: var(--amber); }
 .tone-below { color: var(--cyan); }
-.tape-main th:nth-child(6) { width: 120px; text-align: right; }
+.tape-main th:nth-child(6) { width: 176px; text-align: right; }
+.desvio-cell .sub { white-space: nowrap; }
 .tape-main td { vertical-align: top; }
 .card-tags { display: inline-flex; gap: 4px; }
 .card h2 { margin: 4px 0 2px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
