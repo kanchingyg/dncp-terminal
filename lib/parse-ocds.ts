@@ -495,6 +495,12 @@ export function parseArceRelease(payload: unknown, source: SourceKind = "live"):
   return out;
 }
 
+function catalogCode(value: unknown): string | null {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) return String(value);
+  const text = asString(value)?.trim();
+  return text ? text : null;
+}
+
 export function parseComprasMaterialPage(payload: unknown, family: string): TenderInsert[] {
   const root = asRecord(payload);
   if (!root) return [];
@@ -505,8 +511,11 @@ export function parseComprasMaterialPage(payload: unknown, family: string): Tend
       if (!row) return [];
       const unit = asNumber(row.precoUnitario);
       if (unit == null || !Number.isFinite(unit) || unit <= 0) return [];
-      const code = asString(row.codigoItemCatalogo) ?? asString(row.codigoItem) ?? `row-${index}`;
-      const idCompra = asString(row.idCompra) ?? code;
+      // The API sends catalog codes as numbers; older payloads used strings.
+      const code = catalogCode(row.codigoItemCatalogo) ?? catalogCode(row.codigoItem) ?? `row-${index}`;
+      // idCompra is a 17-digit number, past what a JS number holds exactly; idItemCompra fits.
+      const itemId = catalogCode(row.idItemCompra);
+      const idCompra = asString(row.idCompra) ?? catalogCode(row.idCompra) ?? (itemId ? `item-${itemId}` : code);
       const title = asString(row.descricaoItem) ?? `Item ${code}`;
       const qty = positiveQty(asNumber(row.quantidade));
       const date = asString(row.dataCompra) ?? asString(row.dataHoraAtualizacaoCompra);
