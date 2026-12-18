@@ -132,6 +132,8 @@ export type FxQuote = {
 
 export type FamilyStat = {
   family: string;
+  /** Unit of measure the median is in (lower-case; "" when the source gave none). */
+  unit: string;
   label: string;
   n: number;
   medianSource: MedianSource;

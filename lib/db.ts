@@ -62,17 +62,21 @@ function insertTender(db: DatabaseSync, row: TenderInsert, mode: "replace" | "ig
   );
 }
 
-export type MedianGroup = { source: MedianSource; prices: number[] };
+export type MedianGroup = { family: string; unit: string; source: MedianSource; prices: number[] };
+
+/** Unit of measure as medians compare it: "Metros cuadrados" and "metros cuadrados " are one unit. */
+export const UNIT_KEY_SQL = "lower(trim(COALESCE(unit, '')))";
 
 /**
- * The prices behind each family median: DNCP awards of the last 24 months, or SEED when there are none.
+ * The prices behind each median, keyed by family **and unit of measure** (a price per m² is never
+ * compared with a price per month): DNCP awards of the last 24 months, or SEED when there are none.
  * "otros" gets no median: unclassified items are not comparable with each other.
  */
 export function medianGroups(db: DatabaseSync = getDb()): Map<string, MedianGroup> {
   const cutoff = new Date(Date.now() - 24 * 30 * 86_400_000).toISOString();
   const rows = db
     .prepare(
-      `SELECT family, unit_award_pyg AS price, source = 'seed' AS is_seed
+      `SELECT family, ${UNIT_KEY_SQL} AS unit, unit_award_pyg AS price, source = 'seed' AS is_seed
        FROM tenders
        WHERE role = 'tender' AND status = 'awarded' AND country = 'PY' AND family <> 'otros'
          AND source IN ('live', 'snapshot', 'seed')
@@ -80,14 +84,16 @@ export function medianGroups(db: DatabaseSync = getDb()): Map<string, MedianGrou
          AND COALESCE(award_date, published_at, '') >= ?
        ORDER BY is_seed`,
     )
-    .all(cutoff) as Array<{ family?: string; price?: number; is_seed?: number }>;
+    .all(cutoff) as Array<{ family?: string; unit?: string; price?: number; is_seed?: number }>;
   const groups = new Map<string, MedianGroup>();
   for (const row of rows) {
     if (typeof row.family !== "string" || typeof row.price !== "number" || !Number.isFinite(row.price)) continue;
     const source: MedianSource = row.is_seed ? "seed" : "dncp";
-    const group = groups.get(row.family) ?? { source, prices: [] };
+    const unit = typeof row.unit === "string" ? row.unit : "";
+    const key = `${row.family}\u0000${unit}`;
+    const group = groups.get(key) ?? { family: row.family, unit, source, prices: [] };
     if (group.source === source) group.prices.push(row.price);
-    groups.set(row.family, group);
+    groups.set(key, group);
   }
   return groups;
 }
@@ -96,11 +102,11 @@ export function refreshMedians(db: DatabaseSync = getDb()): void {
   const groups = medianGroups(db);
   db.exec("DELETE FROM family_median");
   const insert = db.prepare(
-    "INSERT INTO family_median (family, median_pyg, n, median_source) VALUES (?, ?, ?, ?)",
+    "INSERT INTO family_median (family, unit, median_pyg, n, median_source) VALUES (?, ?, ?, ?, ?)",
   );
-  for (const [family, { source, prices }] of groups) {
+  for (const { family, unit, source, prices } of groups.values()) {
     const mid = median(prices);
-    if (mid != null) insert.run(family, mid, prices.length, source);
+    if (mid != null) insert.run(family, unit, mid, prices.length, source);
   }
 }
 
@@ -178,10 +184,12 @@ function migrate(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_tenders_published ON tenders(published_at);
     CREATE INDEX IF NOT EXISTS idx_tenders_country ON tenders(country);
     CREATE TABLE IF NOT EXISTS family_median (
-      family TEXT PRIMARY KEY,
+      family TEXT NOT NULL,
+      unit TEXT NOT NULL,
       median_pyg REAL NOT NULL,
       n INTEGER NOT NULL,
-      median_source TEXT NOT NULL
+      median_source TEXT NOT NULL,
+      PRIMARY KEY (family, unit)
     );
     CREATE TABLE IF NOT EXISTS benchmarks (
       id TEXT PRIMARY KEY,

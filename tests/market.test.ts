@@ -154,12 +154,27 @@ describe("manual FX input", () => {
 });
 
 describe("family medians", () => {
-  test("SPREADS and the tape badge use the same median, n and source", () => {
+  test("SPREADS and the tape badge use the same median, n and source (same family and unit)", () => {
     const stats = familyStats();
     expect(stats.length).toBeGreaterThan(10);
     for (const stat of stats) {
-      const row = listTenders({ ...defaultListQuery(), family: stat.family, pageSize: 1 }, defaultFx()).rows[0];
+      const source = stat.medianSource === "seed" ? "seed" : "all";
+      const rows = listTenders({ ...defaultListQuery(), country: "PY", family: stat.family, source, pageSize: 50 }, defaultFx()).rows;
+      const row = rows.find((r) => (r.unit ?? "").trim().toLowerCase() === stat.unit);
+      expect(row).toBeDefined();
       expect([row?.medianPyg, row?.medianN, row?.medianSource]).toEqual([stat.medianPyg, stat.n, stat.medianSource]);
+    }
+  });
+
+  test("real rows never get a SEED median, and units never mix", () => {
+    const { rows } = listTenders({ ...defaultListQuery(), country: "PY", source: "snapshot", pageSize: 50 }, defaultFx());
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.medianSource).not.toBe("seed");
+    const units = new Map<string, string>();
+    for (const stat of familyStats()) {
+      const key = `${stat.family}|${stat.unit}`;
+      expect(units.has(key)).toBe(false);
+      units.set(key, stat.unit);
     }
   });
 });

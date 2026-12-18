@@ -285,7 +285,10 @@ const SELECT_BODY = `
         ELSE t.award_pyg
       END AS sort_award
     FROM tenders t
+    -- Same family and unit; real (LIVE/SNAP/REF) rows never compare with a synthetic SEED median.
     LEFT JOIN family_median m ON m.family = t.family
+      AND m.unit = lower(trim(COALESCE(t.unit, '')))
+      AND (m.median_source <> 'seed' OR t.source = 'seed')
 `;
 
 function whereParts(query: ListQuery): { sql: string; params: Array<string | number | null> } {
@@ -425,7 +428,7 @@ export function listSeries(family: string, fx: FxQuote): SeriesPoint[] {
 
 export function familyStats(): FamilyStat[] {
   const stats: FamilyStat[] = [];
-  for (const [family, { source, prices }] of medianGroups()) {
+  for (const { family, unit, source, prices } of medianGroups().values()) {
     const mid = median(prices);
     let alto = 0;
     let extremo = 0;
@@ -436,6 +439,7 @@ export function familyStats(): FamilyStat[] {
     }
     stats.push({
       family,
+      unit,
       label: familyLabel(family),
       n: prices.length,
       medianSource: source,

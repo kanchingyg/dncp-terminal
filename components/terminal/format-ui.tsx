@@ -96,9 +96,19 @@ export function DesvioCell({ row }: { row: TenderDto }) {
   if (!pct) {
     const thin = row.medianN != null && row.medianN > 0 && row.medianN < MIN_MEDIAN_N;
     return (
-      <span className="desvio-cell" title={thin ? `Mediana con n=${row.medianN}: muy pocas adjudicaciones para comparar.` : undefined}>
+      <span
+        className="desvio-cell"
+        title={
+          thin
+            ? `Mediana con n=${row.medianN}: muy pocas adjudicaciones para comparar.`
+            : row.medianN == null
+              ? "Todavía no hay adjudicaciones DNCP de esta familia en la misma unidad de medida. Sincronizá más para completar la mediana."
+              : undefined
+        }
+      >
         <span className="num muted">—</span>
         {thin ? <span className="sub num">n={row.medianN} &lt; {MIN_MEDIAN_N}</span> : null}
+        {row.medianN == null && row.family !== "otros" ? <span className="sub">sin mediana DNCP</span> : null}
       </span>
     );
   }

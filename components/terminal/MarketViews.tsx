@@ -60,10 +60,11 @@ export function SpreadsView({
         </thead>
         <tbody>
           {filtered.map((row) => (
-            <tr key={row.family} aria-selected={active?.family === row.family}>
+            <tr key={`${row.family}|${row.unit}`} aria-selected={active === row}>
               <td>
                 <button type="button" onClick={() => onFamily(row.family)}>{row.label}</button>{" "}
                 <span className={row.medianSource === "seed" ? "tag tag-seed" : "tag"}>{row.medianSource === "seed" ? "SEED" : "DNCP"}</span>
+                <span className="sub" style={{ display: "block" }}>por {row.unit || "unidad sin indicar"}</span>
               </td>
               <td className="num">{row.n}</td>
               <td className="num">{formatCompact(row.medianPyg)}</td>
@@ -88,7 +89,7 @@ export function SpreadsView({
       <TrendChart points={series} countries={countries} />
       {active ? (
         <p className="note">
-          {active.label}: mediana {formatCompact(active.medianPyg)} sobre {active.n} precios unitarios adjudicados ({active.medianSource === "seed" ? "SEED, sintéticos" : "DNCP, 24 meses"}).
+          {active.label} (por {active.unit || "unidad sin indicar"}): mediana {formatCompact(active.medianPyg)} sobre {active.n} precios unitarios adjudicados ({active.medianSource === "seed" ? "SEED, sintéticos" : "DNCP, 24 meses"}).
         </p>
       ) : (
         <p className="note">Ninguna familia coincide con la búsqueda.</p>

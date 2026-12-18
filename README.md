@@ -27,13 +27,13 @@ DNCP publishes every call and award as open data (CC-BY 4.0), but comparing a pr
    - PNCP (Brazil): one page of 10 pregão eletrônico notices.
    - Compras.gov.br: unit prices for one checked CATMAT item each in mobiliario, informática and limpieza (`lib/taxonomy.ts`), at most 30 rows; prices per box/package are skipped.
    - ARCE (Uruguay): 5 releases from the OCDS RSS.
-3. **Medians.** Per family, the median **awarded unit price** from PY DNCP awards in the last 24 months. Families with no DNCP awards fall back to the SEED median (labelled SEED). The `otros` family has no median.
+3. **Medians.** Per family **and unit of measure** (m² is never compared with months), the median **awarded unit price** from PY DNCP awards in the last 24 months. SEED rows may use a SEED median; real rows (LIVE/SNAP/REF) only ever compare with a DNCP median, so a fresh sync often shows "sin mediana DNCP" until enough awards of that unit are cached. The `otros` family has no median.
 4. **DESVÍO** = `(unit price − family median) / median × 100`. Shown as `DESVÍO +X.X% vs MEDIANA DNCP 24m, n=N`; table rows split it as `+X.X%` over `vs MEDIANA …, n=N`. Amber ≥ 25 %, red ≥ 40 %, cyan ≤ −15 %. No DESVÍO when the median rests on fewer than **5** awards.
 5. **FX.** BCP "referencial fluctuante" close → else a public market rate → else a fixed Gs 6,279/USD (labelled FIJA). The header field overrides it for **your browser only** (an `fx_pyg` cookie, 30 days, 1,000–20,000 Gs/USD); other visitors keep the live rate.
 
 ## Limitations (read before trusting a number)
 
-- **Families mix specifications.** A family median compares a 10 ml syringe with a 50 ml one. A large DESVÍO means "look closer", nothing more.
+- **Families mix specifications.** Even within one unit, a family median compares a 10 ml syringe with a 50 ml one. A large DESVÍO means "look closer", nothing more.
 - **Unit price needs a quantity.** Lots without a usable quantity get no unit price and no DESVÍO.
 - **SEED is synthetic.** DESVÍO against a SEED median is a demo, not a market fact. Sync to get DNCP medians.
 - **Thin cache.** A sync pulls ~8 full records, not the whole register; medians fill in over repeated syncs. Restarting the process drops LIVE rows (back to SEED + SNAP).
