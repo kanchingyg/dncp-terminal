@@ -123,7 +123,7 @@ describe("P1-3 Compras.gov.br unit price stored as lot total", () => {
           {
             precoUnitario: 100,
             quantidade: 5,
-            codigoItemCatalogo: "206504",
+            codigoItemCatalogo: "366890",
             idCompra: "C1",
             descricaoItem: "Mesa escritório",
             nomeUasg: "UASG",
