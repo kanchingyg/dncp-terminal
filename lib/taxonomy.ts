@@ -53,15 +53,22 @@ export function extractClassifications(item: Record<string, unknown>): ItemClass
 /**
  * Sample CATMAT item codes used to pull Compras.gov.br unit prices by family.
  * Only families with a verified sample mapping are listed; others return [].
+ * "informatica" has none: 481608 returned storage systems, priced far above the
+ * notebooks, monitors and switches of "Equipos informáticos".
  */
 export const FAMILY_CATMAT: Record<string, readonly string[]> = {
   medicamentos: ["275035"],
   "insumos-medicos": ["275035"],
-  informatica: ["481608"],
   mobiliario: ["206504", "243756"],
   limpieza: ["399016"],
 };
 
 export function catmatCodesForFamily(family: string): string[] {
   return [...(FAMILY_CATMAT[family] ?? [])];
+}
+
+/** True when a Compras.gov.br row's own CATMAT code is one we mapped to this family. */
+export function catmatFitsFamily(code: string | null | undefined, family: string): boolean {
+  if (!code) return false;
+  return (FAMILY_CATMAT[family] ?? []).includes(code.trim());
 }

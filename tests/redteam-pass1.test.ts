@@ -123,16 +123,16 @@ describe("P1-3 Compras.gov.br unit price stored as lot total", () => {
           {
             precoUnitario: 100,
             quantidade: 5,
-            codigoItemCatalogo: "481608",
+            codigoItemCatalogo: "206504",
             idCompra: "C1",
-            descricaoItem: "Notebook",
+            descricaoItem: "Mesa escritório",
             nomeUasg: "UASG",
             niFornecedor: "12345678901",
             dataCompra: "2026-01-01",
           },
         ],
       },
-      "informatica",
+      "mobiliario",
     );
     expect(rows).toHaveLength(1);
     expect(rows[0]?.nativeAward).toBe(500);
@@ -238,7 +238,7 @@ describe("P2 safeHttps / PNCP encode / stats / qty / CATMAT", () => {
   });
 
   test("CATMAT map returns empty for unmapped families", () => {
-    expect(catmatCodesForFamily("informatica").length).toBeGreaterThan(0);
+    expect(catmatCodesForFamily("mobiliario").length).toBeGreaterThan(0);
     expect(catmatCodesForFamily("combustibles")).toEqual([]);
     expect(catmatCodesForFamily("otros")).toEqual([]);
   });

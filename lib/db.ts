@@ -64,14 +64,17 @@ function insertTender(db: DatabaseSync, row: TenderInsert, mode: "replace" | "ig
 
 export type MedianGroup = { source: MedianSource; prices: number[] };
 
-/** The prices behind each family median: DNCP awards of the last 24 months, or SEED when there are none. */
+/**
+ * The prices behind each family median: DNCP awards of the last 24 months, or SEED when there are none.
+ * "otros" gets no median: unclassified items are not comparable with each other.
+ */
 export function medianGroups(db: DatabaseSync = getDb()): Map<string, MedianGroup> {
   const cutoff = new Date(Date.now() - 24 * 30 * 86_400_000).toISOString();
   const rows = db
     .prepare(
       `SELECT family, unit_award_pyg AS price, source = 'seed' AS is_seed
        FROM tenders
-       WHERE role = 'tender' AND status = 'awarded' AND country = 'PY'
+       WHERE role = 'tender' AND status = 'awarded' AND country = 'PY' AND family <> 'otros'
          AND source IN ('live', 'snapshot', 'seed')
          AND unit_award_pyg IS NOT NULL AND unit_award_pyg > 0
          AND COALESCE(award_date, published_at, '') >= ?
