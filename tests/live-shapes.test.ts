@@ -53,7 +53,7 @@ describe("DNCP awards while the tender still says Abierta", () => {
     expect(parseRecordPackage(payload, "live")[0]?.status).toBe("closed");
   });
 
-  test(`a framework process with thousands of awards yields at most ${50} rows`, () => {
+  test(`a framework process with thousands of awards yields at most ${MAX_AWARD_ROWS} rows`, () => {
     const many = Array.from({ length: 8_563 }, (_, i) => award(`a${i}`, "active"));
     const rows = parseRecordPackage(dncpRecord(many), "live");
     expect(rows).toHaveLength(MAX_AWARD_ROWS);
