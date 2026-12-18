@@ -41,7 +41,7 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
     <div>
       <table className="tape-table tape-main">
         <caption className="sub" style={{ captionSide: "top", textAlign: "left", padding: "4px 6px" }}>
-          Llamados de Paraguay. El desvío compara el precio unitario con la mediana de adjudicaciones PY de su familia.
+          Llamados de Paraguay. El desvío compara el precio unitario con la mediana de adjudicaciones PY de su familia y unidad de medida.
         </caption>
         <thead>
           <tr>
@@ -171,7 +171,7 @@ export function RailPreview({
       <StatFlags row={row} />
       {row.unspscId ? <div className="kv"><span>UNSPSC</span><b>{row.unspscId}{row.nivel5Id ? ` · N5 ${row.nivel5Id}` : ""}</b></div> : null}
       <p className="note">
-        DESVÍO = (precio unitario − mediana de la familia) / mediana. Cada familia mezcla especificaciones distintas. Es un dato estadístico, no una conclusión sobre el proveedor. Datos abiertos DNCP: CC-BY 4.0.
+        DESVÍO = (precio unitario − mediana de la familia en la misma unidad) / mediana. Cada familia mezcla especificaciones distintas. Es un dato estadístico, no una conclusión sobre el proveedor. Datos abiertos DNCP: CC-BY 4.0.
       </p>
       <button type="button" onClick={onOpen}>ARMAR OFERTA</button>
     </div>

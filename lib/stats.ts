@@ -5,7 +5,7 @@ export const MARGIN_RISK_PCT = 40;
 export const BELOW_MEDIAN_PCT = -15;
 
 export const SPREAD_METHOD =
-  "DESVÍO = (precio unitario − mediana) / mediana × 100. Mediana de adjudicaciones PY en la familia (live/snapshot, ventana 24m cuando hay datos reales; SEED solo si no hay reales). No es un juicio sobre el oferente.";
+  "DESVÍO = (precio unitario − mediana) / mediana × 100. Mediana de adjudicaciones PY de la misma familia y unidad de medida (DNCP, 24 meses; mínimo 5). Los llamados reales nunca se comparan con la mediana SEED sintética. No es un juicio sobre el oferente.";
 
 function finiteNumbers(values: readonly number[]): number[] {
   return values.filter((value) => typeof value === "number" && Number.isFinite(value));

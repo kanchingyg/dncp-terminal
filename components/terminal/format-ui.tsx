@@ -34,7 +34,15 @@ export function SpreadTag({
   recordUrl?: string | null;
 }) {
   const badge = formatDesvioBadge(pct, medianN ?? null, medianSource ?? null);
-  if (!badge && !label) return <span className="num">—</span>;
+  if (!badge && !label) {
+    const why =
+      medianN == null
+        ? "Sin mediana DNCP en esta familia y unidad"
+        : medianN < MIN_MEDIAN_N
+          ? `Mediana con n=${medianN} < ${MIN_MEDIAN_N}: no se compara`
+          : "Sin precio unitario para comparar";
+    return <span className="sub">{why}</span>;
+  }
   const tone =
     label === "desvio_extremo" ? "tag-risk" : label === "desvio_alto" ? "tag-spread" : label === "bajo_mediana" ? "tag-below" : "tag";
   const safeUrl = safeHttps(recordUrl ?? null);

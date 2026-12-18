@@ -43,7 +43,7 @@ export function SpreadsView({
     <div className="stack" style={{ padding: 8 }}>
       <div className="section-label">MEDIANAS POR FAMILIA · ADJUDICACIONES PY</div>
       <p className="note">
-        Adjudicaciones con DESVÍO ≥25% y ≥40% sobre la mediana de su familia en los últimos 24 meses. Cada familia mezcla especificaciones distintas. Es un dato estadístico, no un juicio.
+        Adjudicaciones con DESVÍO ≥25% y ≥40% sobre la mediana de su familia y unidad en los últimos 24 meses. Cada familia mezcla especificaciones distintas. Es un dato estadístico, no un juicio.
       </p>
       <div className="table-scroll">
       <table className="family-table">
