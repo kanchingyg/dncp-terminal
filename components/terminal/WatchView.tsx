@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FAMILIES } from "@/lib/families";
+import { FAMILIES, familyLabel } from "@/lib/families";
 import { formatCompact } from "@/lib/format";
 import { listQueryString } from "@/lib/list-query";
 import type { PageDto, TenderDto } from "@/lib/types";
@@ -101,32 +101,33 @@ export function WatchView({ onOpen }: { onOpen: (id: string) => void }) {
 
   return (
     <div className="stack" style={{ padding: 8 }}>
-      <div className="section-label">PRODUCT LINES</div>
-      <p className="note">Watches stay in this browser. Opening a row drafts a checklist. Nothing is filed.</p>
+      <div className="section-label">LÍNEAS DE PRODUCTO</div>
+      <p className="note">Las líneas quedan guardadas en este navegador. Abrir un llamado arma un borrador de oferta; no se presenta nada.</p>
       <div className="watch-form">
-        <input aria-label="Product line" placeholder="Product line" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <select aria-label="Watch family" value={family} onChange={(event) => setFamily(event.target.value)}>
-          <option value="all">All families</option>
+        <input aria-label="Línea de producto" placeholder="Línea de producto" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <select aria-label="Familia a seguir" value={family} onChange={(event) => setFamily(event.target.value)}>
+          <option value="all">Todas las familias</option>
           {FAMILIES.map((item) => (
             <option key={item.id} value={item.id}>{item.label}</option>
           ))}
         </select>
-        <button type="button" onClick={addLine}>ADD</button>
+        <button type="button" onClick={addLine}>AGREGAR</button>
       </div>
       {shown.map((line) => {
         const saved = lines.some((item) => item.id === line.id);
         const rows = matches[line.id] ?? [];
-        const label = line.query || FAMILIES.find((item) => item.id === line.family)?.label || line.family;
+        const familyName = line.family === "all" ? "Todas las familias" : familyLabel(line.family);
+        const label = line.query || familyName;
         return (
           <section key={line.id}>
             <div className="kv">
-              <span>{saved ? "WATCH" : "SUGGESTED"} · {label} · {line.family}</span>
+              <span>{saved ? "SEGUIDA" : "SUGERIDA"} · {label}{line.query ? ` · ${familyName}` : ""}</span>
               <b>
-                {rows.length} open
+                {rows.length} {rows.length === 1 ? "abierta" : "abiertas"}{" "}
                 {saved ? (
-                  <button type="button" onClick={() => setLines((current) => current.filter((item) => item.id !== line.id))}>REMOVE</button>
+                  <button type="button" onClick={() => setLines((current) => current.filter((item) => item.id !== line.id))}>QUITAR</button>
                 ) : (
-                  <button type="button" onClick={() => setLines((current) => [...current, { ...line, id: crypto.randomUUID() }])}>KEEP</button>
+                  <button type="button" onClick={() => setLines((current) => [...current, { ...line, id: crypto.randomUUID() }])}>SEGUIR</button>
                 )}
               </b>
             </div>
@@ -140,7 +141,7 @@ export function WatchView({ onOpen }: { onOpen: (id: string) => void }) {
                 <span className="sub clip">{row.buyer}</span>
               </button>
             ))}
-            {rows.length === 0 ? <p className="note">No open rows for this line in the current cache.</p> : null}
+            {rows.length === 0 ? <p className="note">No hay llamados abiertos para esta línea.</p> : null}
           </section>
         );
       })}

@@ -30,7 +30,7 @@ export function TrendChart({ points, countries }: { points: SeriesPoint[]; count
   );
 
   return (
-    <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Category unit-price trend">
+    <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Evolución del precio unitario por familia">
       <line x1={pad} y1={height - pad} x2={width - pad} y2={height - pad} stroke="#2a3138" />
       {seriesKeys.map(({ country, source }) => {
         const rows = shown
@@ -75,7 +75,7 @@ export function CountryBars({
 }) {
   const max = Math.max(...rows.map((row) => row.unitPriceUsd), 1);
   return (
-    <div className="bars" role="group" aria-label="Unit price by country">
+    <div className="bars" role="group" aria-label="Precio unitario por país">
       {rows.map((row) => (
         <button
           key={row.id}

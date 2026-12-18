@@ -225,7 +225,7 @@ h1, h2, h3, p { margin: 0; }
 
 /* Fixed columns: title and buyer give way, so DESVÍO and the deadline stay on screen. */
 .tape-main { table-layout: fixed; }
-.tape-main th:nth-child(1) { width: 62px; }
+.tape-main th:nth-child(1) { width: 84px; }
 .tape-main th:nth-child(3) { width: 17%; }
 .tape-main th:nth-child(4), .tape-main th:nth-child(5) { width: 86px; }
 .tape-main th:nth-child(6) { width: 178px; text-align: left; }

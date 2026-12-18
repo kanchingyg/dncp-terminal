@@ -15,14 +15,14 @@ import {
 } from "@ui-sdk/react/dialog";
 
 const COMMANDS = [
-  { id: "go-tape", label: "Tape", hint: "1" },
-  { id: "go-spreads", label: "Spreads", hint: "2" },
-  { id: "go-cross", label: "Cross-border", hint: "3" },
-  { id: "go-suppliers", label: "Suppliers", hint: "4" },
-  { id: "go-watch", label: "Watch", hint: "5" },
-  { id: "sync", label: "Sync DNCP and PNCP", hint: "" },
-  { id: "focus", label: "Focus search", hint: "/" },
-  { id: "fx-reset", label: "Clear manual FX", hint: "" },
+  { id: "go-tape", label: "Llamados", hint: "1" },
+  { id: "go-spreads", label: "Medianas", hint: "2" },
+  { id: "go-cross", label: "Mercosur", hint: "3" },
+  { id: "go-suppliers", label: "Proveedores", hint: "4" },
+  { id: "go-watch", label: "Seguimiento", hint: "5" },
+  { id: "sync", label: "Sincronizar fuentes", hint: "" },
+  { id: "focus", label: "Ir a la búsqueda", hint: "/" },
+  { id: "fx-reset", label: "Quitar cotización manual", hint: "" },
 ] as const;
 
 export type CommandId = (typeof COMMANDS)[number]["id"];
@@ -56,7 +56,7 @@ export function CommandPalette({
     <Dialog open={open} onOpenChange={(next) => onOpenChange(next)}>
       <DialogBackdrop className="backdrop" />
       <DialogContent className="palette">
-        <DialogTitle>Command</DialogTitle>
+        <DialogTitle>Comandos</DialogTitle>
         <Command
           onAction={(value) => {
             if (!isCommandId(value)) return;
@@ -64,8 +64,8 @@ export function CommandPalette({
             onOpenChange(false);
           }}
         >
-          <CommandInput aria-label="Search commands" placeholder="Jump, sync, FX" />
-          <CommandEmpty>No command.</CommandEmpty>
+          <CommandInput aria-label="Buscar comandos" placeholder="Ir, sincronizar, cotización" />
+          <CommandEmpty>Ningún comando coincide.</CommandEmpty>
           <CommandList>
             {COMMANDS.map((command) => (
               <CommandItem key={command.id} value={command.id}>

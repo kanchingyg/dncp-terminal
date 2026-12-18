@@ -40,6 +40,7 @@ bun run start -- -p 3210 -H 127.0.0.1
 - Bridge helpers: `lib/taxonomy.ts`. Store `nivel5_id` / `unspsc_id` on tenders.
 
 ## UI rules
+- UI copy is Spanish (es-PY), including numbers and dates. Feed badges stay LIVE / SNAP / SEED / REF.
 - Bloomberg/OpenBB dark terminal. IBM Plex Mono + Barlow Condensed wordmark.
 - **No round pills**: `border-radius: 0` (max 2px). Grep forbids `rounded-full`.
 - Keyboard: `/` search, `mod+k` command palette, `1–5` panels, `j/k` rows, Enter offer drawer.

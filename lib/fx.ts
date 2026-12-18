@@ -1,6 +1,6 @@
 import { getDb } from "@/lib/db";
 import { cancelBody, fetchLimited, readLimitedResponse } from "@/lib/fetch-safe";
-import { DEFAULT_BRL_PER_USD, DEFAULT_PYG_PER_USD, DEFAULT_UYU_PER_USD } from "@/lib/format";
+import { DEFAULT_BRL_PER_USD, DEFAULT_PYG_PER_USD, DEFAULT_UYU_PER_USD, formatRate } from "@/lib/format";
 import type { FxQuote } from "@/lib/types";
 
 const BCP_URL = "https://www.bcp.gov.py/webapps/web/cotizacion/referencial-fluctuante";
@@ -38,7 +38,7 @@ export function parseBcpFluctuante(html: string, year: number): FxQuote | null {
     uyuPerUsd: DEFAULT_UYU_PER_USD,
     source: "bcp",
     asOf: `${day}/${year}`,
-    note: "BCP mercado fluctuante cierre, mid of compra and venta. BRL/UYU legs use the market feed when available.",
+    note: "BCP mercado fluctuante, cierre: promedio de compra y venta.",
   };
 }
 
@@ -60,7 +60,7 @@ export function defaultFx(): FxQuote {
     uyuPerUsd: DEFAULT_UYU_PER_USD,
     source: "default",
     asOf: "default",
-    note: "Default BCP reference 6,279 Gs/USD. Live feed has not loaded in this process.",
+    note: "Referencia fija de 6.279 Gs/USD. Todavía no se pudo leer la cotización en vivo.",
   };
 }
 
@@ -83,7 +83,7 @@ export function readCachedFx(): FxQuote {
         uyuPerUsd,
         source: "manual",
         asOf: "manual",
-        note: "Manual Gs/USD override for this server process.",
+        note: "Cotización cargada a mano en este servidor.",
       };
     }
   }
@@ -141,7 +141,7 @@ async function fetchMarket(): Promise<FxQuote> {
     uyuPerUsd: Math.round(uyuPerUsd * 10000) / 10000,
     source: "market",
     asOf: typeof record.date === "string" ? record.date : "market",
-    note: "Market PYG per USD. BCP fluctuante page did not parse in this attempt.",
+    note: "Cotización de mercado. No se pudo leer la página del BCP.",
   };
 }
 
@@ -165,7 +165,7 @@ async function refreshFxOnce(force: boolean): Promise<FxQuote> {
       brl = market.brlPerUsd;
       uyu = market.uyuPerUsd;
       if (market.pygPerUsd > 0 && bcp.source === "bcp") {
-        bcp.note = `BCP mercado fluctuante cierre ${bcp.asOf}. BRL ${brl.toFixed(4)} / UYU ${uyu.toFixed(4)} per USD from the market feed.`;
+        bcp.note = `BCP mercado fluctuante, cierre ${bcp.asOf}. BRL ${formatRate(brl)} y UYU ${formatRate(uyu)} por USD, cotización de mercado.`;
       }
     } catch {
       brl = DEFAULT_BRL_PER_USD;

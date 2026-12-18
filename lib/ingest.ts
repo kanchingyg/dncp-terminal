@@ -84,9 +84,9 @@ async function fetchJson(
 
 async function syncArce(): Promise<{ rows: TenderInsert[]; note: string }> {
   const rss = await fetchJson(ARCE_RSS);
-  if (!rss.ok) return { rows: [], note: `ARCE RSS ${rss.status}` };
+  if (!rss.ok) return { rows: [], note: `ARCE error ${rss.status}` };
   const xml = typeof rss.body === "string" ? rss.body : "";
-  if (!xml.toLowerCase().includes("<item")) return { rows: [], note: "ARCE RSS empty" };
+  if (!xml.toLowerCase().includes("<item")) return { rows: [], note: "ARCE sin novedades" };
   const items = parseArceRss(xml).slice(0, 5);
   const rows: TenderInsert[] = [];
   for (const item of items) {
@@ -141,7 +141,7 @@ async function runSync(): Promise<SyncResult> {
       ingested: 0,
       requests: 0,
       rateLimited: false,
-      message: "Sync cooling down. Seed and snapshot rows stay available.",
+      message: "Recién se sincronizó. Esperá unos segundos para repetir.",
       remaining: dncpSlots(),
     };
   }
@@ -189,7 +189,7 @@ async function runSync(): Promise<SyncResult> {
     }
   }
 
-  let pncpNote = "PNCP not requested";
+  let pncpNote = "PNCP sin consultar";
   let brazil: TenderInsert[] = [];
   try {
     const url = `https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao?dataInicial=${compactDay(from)}&dataFinal=${compactDay(to)}&codigoModalidadeContratacao=6&pagina=1&tamanhoPagina=10`;
@@ -198,30 +198,30 @@ async function runSync(): Promise<SyncResult> {
       brazil = parsePncpPage(result.body, new Date().toISOString());
       pncpNote = `PNCP ${brazil.length}`;
     } else {
-      pncpNote = `PNCP ${result.status}`;
+      pncpNote = `PNCP error ${result.status}`;
     }
   } catch {
-    pncpNote = "PNCP unreachable";
+    pncpNote = "PNCP no responde";
   }
 
-  let arceNote = "ARCE skipped";
+  let arceNote = "ARCE sin consultar";
   let arce: TenderInsert[] = [];
   try {
     const arceSync = await syncArce();
     arce = arceSync.rows;
     arceNote = arceSync.note;
   } catch {
-    arceNote = "ARCE unreachable";
+    arceNote = "ARCE no responde";
   }
 
-  let materialNote = "Compras.gov.br skipped";
+  let materialNote = "Compras.gov.br sin consultar";
   let materials: TenderInsert[] = [];
   try {
     const materialSync = await syncComprasMaterial();
     materials = materialSync.rows;
     materialNote = materialSync.note;
   } catch {
-    materialNote = "Compras.gov.br unreachable";
+    materialNote = "Compras.gov.br no responde";
   }
 
   const richOcids = new Set(rich.map((row) => row.ocid));
@@ -235,12 +235,12 @@ async function runSync(): Promise<SyncResult> {
     upsertTenders(materials, "replace");
   if (ingested > 0) refreshMedians(getDb());
   const message = [
-    rateLimited ? "DNCP rate limit hit; partial sync." : "DNCP sync finished.",
-    `${ingested} rows upserted from ${requests} DNCP calls.`,
+    rateLimited ? "Límite de consultas a la DNCP; sincronización parcial." : "Sincronización con la DNCP completa.",
+    `${ingested} registros cargados, ${requests} consultas a la DNCP.`,
     pncpNote + ".",
     arceNote + ".",
     materialNote + ".",
-    "Seed rows remain in the cache. DNCP open data: CC-BY 4.0.",
+    "Los datos SEED siguen visibles. Datos abiertos DNCP: CC-BY 4.0.",
   ].join(" ");
   getDb()
     .prepare(

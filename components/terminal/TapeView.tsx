@@ -39,17 +39,17 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
     <div>
       <table className="tape-table tape-main">
         <caption className="sub" style={{ captionSide: "top", textAlign: "left", padding: "4px 6px" }}>
-          Paraguay tape. Spread is the unit price versus the family median of PY awards in this cache.
+          Llamados de Paraguay. El desvío compara el precio unitario con la mediana de adjudicaciones PY de su familia.
         </caption>
         <thead>
           <tr>
-            <th>Status</th>
-            <th>Title</th>
-            <th>Buyer</th>
-            <th className="num">Budget</th>
-            <th className="num">Award</th>
-            <th className="num">Vs median</th>
-            <th>Deadline</th>
+            <th>Estado</th>
+            <th>Título</th>
+            <th>Convocante</th>
+            <th className="num">Presup.</th>
+            <th className="num">Adjudic.</th>
+            <th className="num">Vs. mediana</th>
+            <th>Cierre</th>
           </tr>
         </thead>
         <tbody>
@@ -76,7 +76,7 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
           ))}
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={7}>0 rows for this filter. Clear the query or switch source.</td>
+              <td colSpan={7}>Ningún llamado con este filtro. Borrá la búsqueda o cambiá la fuente.</td>
             </tr>
           ) : null}
         </tbody>
@@ -103,19 +103,19 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
             <span className="sub clip">{row.buyer} · {row.familyLabel}</span>
             <span className="card-bot">
               <span>{formatCompact(row.budgetPyg)}</span>
-              <span>{row.awardPyg != null ? formatCompact(row.awardPyg) : "No award"}</span>
+              <span>{row.awardPyg != null ? formatCompact(row.awardPyg) : "Sin adjudicar"}</span>
             </span>
           </button>
         ))}
-        {rows.length === 0 ? <p className="note" style={{ padding: 8 }}>0 rows for this filter.</p> : null}
+        {rows.length === 0 ? <p className="note" style={{ padding: 8 }}>Ningún llamado con este filtro.</p> : null}
       </div>
       <div className="pager">
-        <Pagination aria-label="Tape pages" page={page} pageCount={pageCount} onPageChange={(next) => onPage(next)}>
+        <Pagination aria-label="Páginas de llamados" page={page} pageCount={pageCount} onPageChange={(next) => onPage(next)}>
           <PaginationList>
             {({ items }) => (
               <>
                 <PaginationItem>
-                  <PaginationPrevious>PREV</PaginationPrevious>
+                  <PaginationPrevious>ANT.</PaginationPrevious>
                 </PaginationItem>
                 {items.map((item, index) => (
                   <PaginationItem key={`${String(item)}-${index}`}>
@@ -123,7 +123,7 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
                   </PaginationItem>
                 ))}
                 <PaginationItem>
-                  <PaginationNext>NEXT</PaginationNext>
+                  <PaginationNext>SIG.</PaginationNext>
                 </PaginationItem>
               </>
             )}
@@ -141,25 +141,25 @@ export function RailPreview({
   row: TenderDto | null;
   onOpen: () => void;
 }) {
-  if (!row) return <p className="note">Select a row.</p>;
+  if (!row) return <p className="note">Elegí un llamado.</p>;
   return (
     <div className="stack">
-      <div className="section-label">LINKED RECORD</div>
+      <div className="section-label">LLAMADO ELEGIDO</div>
       <h2 className="clip" style={{ fontSize: 14, fontWeight: 500 }}>{row.title}</h2>
       <div className="sub">{row.buyer}</div>
       <div>
         <StatusTag status={row.status} /> <SourceTag source={row.source} /> <span className="tag">{row.platform}</span>
       </div>
-      <div className="kv"><span>Budget</span><b>{formatCompact(row.budgetPyg)} · {formatUsd(row.budgetUsd)}</b></div>
-      <div className="kv"><span>Award</span><b>{formatCompact(row.awardPyg)} · {formatUsd(row.awardUsd)}</b></div>
-      <div className="kv"><span>Unit budget</span><b>{formatCompact(row.unitBudgetPyg)}</b></div>
-      <div className="kv"><span>Unit award</span><b>{formatCompact(row.unitAwardPyg)}</b></div>
-      <div className="kv"><span>Supplier</span><b className="clip">{row.supplierName ?? "—"}</b></div>
-      {companyRuc(row.supplierId) ? <div className="kv"><span>Supplier ID</span><b>{companyRuc(row.supplierId)}</b></div> : null}
-      <div className="kv"><span>Vs mediana</span><b><StatFlags row={row} /></b></div>
+      <div className="kv"><span>Presupuesto</span><b>{formatCompact(row.budgetPyg)} · {formatUsd(row.budgetUsd)}</b></div>
+      <div className="kv"><span>Adjudicado</span><b>{formatCompact(row.awardPyg)} · {formatUsd(row.awardUsd)}</b></div>
+      <div className="kv"><span>Presupuesto unitario</span><b>{formatCompact(row.unitBudgetPyg)}</b></div>
+      <div className="kv"><span>Adjudicado unitario</span><b>{formatCompact(row.unitAwardPyg)}</b></div>
+      <div className="kv"><span>Proveedor</span><b className="clip">{row.supplierName ?? "—"}</b></div>
+      {companyRuc(row.supplierId) ? <div className="kv"><span>Identificación</span><b>{companyRuc(row.supplierId)}</b></div> : null}
+      <div className="kv"><span>Vs. mediana</span><b><StatFlags row={row} /></b></div>
       {row.unspscId ? <div className="kv"><span>UNSPSC</span><b>{row.unspscId}{row.nivel5Id ? ` · N5 ${row.nivel5Id}` : ""}</b></div> : null}
       <p className="note">
-        DESVÍO is (unit price − family median) / median. Family buckets mix specifications. Labels are statistical only — not a finding about a supplier. DNCP open data: CC-BY 4.0.
+        DESVÍO = (precio unitario − mediana de la familia) / mediana. Cada familia mezcla especificaciones distintas. Es un dato estadístico, no una conclusión sobre el proveedor. Datos abiertos DNCP: CC-BY 4.0.
       </p>
       <button type="button" onClick={onOpen}>ARMAR OFERTA</button>
     </div>

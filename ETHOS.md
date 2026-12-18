@@ -20,7 +20,7 @@ Other descriptive flags (facts from the record, not moral claims):
 - `OFERENTE ÚNICO 1/1` — bidder count from OCDS awards/suppliers
 - `PLAZO Xd` — days from publication to tenderPeriod end
 
-Sourcing calls stay operational only: **Import from Brazil**, **Buy Local**, **Bid to Supply**. Never imply wrongdoing.
+Sourcing calls stay operational only: **Importar de Brasil**, **Comprar local**, **Ofertar**. Never imply wrongdoing.
 
 ## Personal data (Ley Nº 7593/2025)
 - Mask or omit natural-person CI numbers, personal phones, and personal emails in supplier/contact display (`lib/pii.ts`).

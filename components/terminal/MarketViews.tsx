@@ -41,17 +41,17 @@ export function SpreadsView({
 
   return (
     <div className="stack" style={{ padding: 8 }}>
-      <div className="section-label">FAMILY MEDIANS · PY AWARDS IN CACHE</div>
+      <div className="section-label">MEDIANAS POR FAMILIA · ADJUDICACIONES PY</div>
       <p className="note">
-        DESVÍO ≥25% / ≥40% above the family median of PY awards in cache (≈24m). Labels are statistical only — never an accusation.
+        Adjudicaciones con DESVÍO ≥25% y ≥40% sobre la mediana de su familia en los últimos 24 meses. Cada familia mezcla especificaciones distintas. Es un dato estadístico, no un juicio.
       </p>
       <div className="table-scroll">
       <table className="family-table">
         <thead>
           <tr>
-            <th>Family</th>
+            <th>Familia</th>
             <th className="num">N</th>
-            <th className="num">Median</th>
+            <th className="num">Mediana</th>
             <th className="num">P25</th>
             <th className="num">P75</th>
             <th className="num">DESV≥25%</th>
@@ -83,15 +83,15 @@ export function SpreadsView({
             {country}
           </button>
         ))}
-        <span className="note">Solid = reference curve. Dashed = PY dataset median.</span>
+        <span className="note">Línea llena: curva de referencia. Punteada: mediana de los datos PY.</span>
       </div>
       <TrendChart points={series} countries={countries} />
       {active ? (
         <p className="note">
-          {active.label}: median {formatCompact(active.medianPyg)} across {active.n} awarded unit prices ({active.medianSource === "seed" ? "SEED, synthetic" : "DNCP, 24m"}).
+          {active.label}: mediana {formatCompact(active.medianPyg)} sobre {active.n} precios unitarios adjudicados ({active.medianSource === "seed" ? "SEED, sintéticos" : "DNCP, 24 meses"}).
         </p>
       ) : (
-        <p className="note">No family matches that text.</p>
+        <p className="note">Ninguna familia coincide con la búsqueda.</p>
       )}
     </div>
   );
@@ -115,11 +115,11 @@ export function CrossView({
   const active = benchmarks.find((row) => row.country === activeCountry) ?? benchmarks[0] ?? null;
   return (
     <div className="stack" style={{ padding: 8 }}>
-      <div className="section-label">MERCOSUR UNIT REFERENCE</div>
+      <div className="section-label">PRECIO UNITARIO DE REFERENCIA · MERCOSUR</div>
       <div className="command-line" style={{ padding: 0, border: 0 }}>
         <label>
-          <span className="sub">Family </span>
-          <select aria-label="Benchmark family" value={family} onChange={(event) => onFamily(event.target.value)}>
+          <span className="sub">Familia </span>
+          <select aria-label="Familia de referencia" value={family} onChange={(event) => onFamily(event.target.value)}>
             {FAMILIES.filter((item) => item.usd).map((item) => (
               <option key={item.id} value={item.id}>{item.label}</option>
             ))}
@@ -127,23 +127,23 @@ export function CrossView({
         </label>
       </div>
       <p className="note">
-        Bars are reference unit prices unless a row is badged LIVE or SNAP. Chile and Argentina stay reference-only in this build. Uruguay ARCE awards and Brazil PNCP/Compras.gov.br notices sync when available; PNCP rows under the bars are lot totals, not unit prices.
+        Las barras son precios unitarios de referencia, salvo las marcadas LIVE o SNAP. Chile y Argentina solo tienen referencia. Uruguay (ARCE) y Brasil (PNCP, Compras.gov.br) se actualizan al sincronizar. Los montos de PNCP debajo de las barras son totales del lote, no precios unitarios.
       </p>
       <CountryBars rows={benchmarks} active={activeCountry} onPick={onCountry} />
       {active ? (
         <div className="stack">
-          <div className="kv"><span>Desk</span><b>{active.supplierLabel}</b></div>
-          <div className="kv"><span>Contact</span><b>{maskContactText(active.contact)}</b></div>
-          <div className="kv"><span>Lead</span><b>{active.leadDays}d reference</b></div>
-          <div className="kv"><span>Unit</span><b>{formatUsd(active.unitPriceUsd, 2)} / {active.unit}</b></div>
-          <div className="kv"><span>Platform</span><b>{active.platform}</b></div>
+          <div className="kv"><span>Mesa</span><b>{active.supplierLabel}</b></div>
+          <div className="kv"><span>Contacto</span><b>{maskContactText(active.contact)}</b></div>
+          <div className="kv"><span>Entrega</span><b>{active.leadDays} días, referencia</b></div>
+          <div className="kv"><span>Unidad</span><b>{formatUsd(active.unitPriceUsd, 2)} / {active.unit}</b></div>
+          <div className="kv"><span>Plataforma</span><b>{active.platform}</b></div>
         </div>
       ) : (
-        <p className="note">No reference row for this family.</p>
+        <p className="note">Esta familia no tiene precio de referencia.</p>
       )}
-      <div className="section-label">LIVE REGIONAL NOTICES</div>
+      <div className="section-label">LLAMADOS DE LA REGIÓN</div>
       {notices.length === 0 ? (
-        <p className="note">No live Brazil or regional notice in this family yet. Run SYNC to pull a PNCP page.</p>
+        <p className="note">Todavía no hay llamados de la región en esta familia. Tocá SINC para traerlos.</p>
       ) : (
         notices.map((row) => (
           <div key={row.id} className="kv">

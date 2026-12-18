@@ -16,7 +16,7 @@ import {
   NumberInputGroup,
   NumberInputIncrement,
 } from "@ui-sdk/react/number-input";
-import { DNCP_LICENSE, DNCP_LICENSE_LABEL, formatCompact, formatUsd, safeHttps, versus } from "@/lib/format";
+import { DNCP_LICENSE, DNCP_LICENSE_LABEL, formatCompact, formatPyg, formatRate, formatUsd, fxSourceLabel, safeHttps, versus } from "@/lib/format";
 import { maskContactText } from "@/lib/pii";
 import { landedCost } from "@/lib/landed";
 import { sourcingCall } from "@/lib/sourcing";
@@ -52,8 +52,8 @@ function FieldNumber({
       <NumberInput value={value} min={min} max={max} step={step} onValueChange={(next) => onChange(next)}>
         <NumberInputGroup className="num-line">
           <NumberInputControl aria-label={label} />
-          <NumberInputDecrement aria-label={`Decrease ${label}`}>−</NumberInputDecrement>
-          <NumberInputIncrement aria-label={`Increase ${label}`}>+</NumberInputIncrement>
+          <NumberInputDecrement aria-label={`Bajar ${label}`}>−</NumberInputDecrement>
+          <NumberInputIncrement aria-label={`Subir ${label}`}>+</NumberInputIncrement>
         </NumberInputGroup>
       </NumberInput>
     </label>
@@ -129,29 +129,29 @@ export function OfferDrawer({
 
   async function copyChecklist() {
     if (!tender || !landed || !decision) return;
-    const manualLine = manual == null ? "Manual unit price: blank" : `Manual unit price: Gs ${Math.round(manual)}`;
+    const manualLine = manual == null ? "Precio unitario manual: sin cargar" : `Precio unitario manual: ${formatPyg(manual)}`;
     const text = [
-      "DNCP TERMINAL — offer checklist",
-      "Nothing in this note was submitted.",
+      "DNCP TERMINAL — lista de control de la oferta",
+      "Nada de esta nota fue presentado.",
       `${tender.ocid} ${tender.title}`,
-      `Buyer: ${tender.buyer}`,
-      `Call: ${decision.title}`,
+      `Convocante: ${tender.buyer}`,
+      `Sugerencia: ${decision.title}`,
       decision.reason,
-      `FOB unit USD ${unitFob} x ${qty}`,
-      `Freight USD ${freight}; insurance ${insurancePct}%; despacho ${despachoPct}%; IVA 10%`,
-      `FX ${fx.pygPerUsd} (${fx.source})`,
-      `Landed ${formatCompact(landed.landedPyg)} (${formatUsd(landed.landedUsd, 2)})`,
-      `Landed unit ${formatCompact(landed.unitLandedPyg)}`,
-      budgetUnit != null ? `Vs DNCP unit budget: ${versus(landed.unitLandedPyg, budgetUnit)}` : "No unit budget",
+      `FOB unitario ${formatUsd(unitFob, 2)} x ${qty}`,
+      `Flete ${formatUsd(freight, 2)}; seguro ${insurancePct}%; despacho ${despachoPct}%; IVA 10%`,
+      `Gs/USD ${formatRate(fx.pygPerUsd)} (${fxSourceLabel(fx.source)})`,
+      `Costo puesto ${formatCompact(landed.landedPyg)} (${formatUsd(landed.landedUsd, 2)})`,
+      `Costo puesto unitario ${formatCompact(landed.unitLandedPyg)}`,
+      budgetUnit != null ? `Vs. presupuesto unitario DNCP: ${versus(landed.unitLandedPyg, budgetUnit)}` : "Sin presupuesto unitario",
       manualLine,
       bench
-        ? `Desk: ${bench.supplierLabel}; ${maskContactText(bench.contact) ?? "—"}; lead ${bench.leadDays}d reference`
-        : "No desk",
-      `Reviewed pliego: ${checks.pliego ? "yes" : "no"}; qty: ${checks.qty ? "yes" : "no"}; lead: ${checks.lead ? "yes" : "no"}`,
+        ? `Mesa: ${bench.supplierLabel}; ${maskContactText(bench.contact) ?? "—"}; entrega ${bench.leadDays} días, referencia`
+        : "Sin mesa de referencia",
+      `Pliego revisado: ${checks.pliego ? "sí" : "no"}; cantidad: ${checks.qty ? "sí" : "no"}; entrega: ${checks.lead ? "sí" : "no"}`,
     ].join("\n");
     try {
       await navigator.clipboard.writeText(text);
-      setCopyNote("Copied.");
+      setCopyNote("Copiado.");
     } catch {
       setCopyNote(text);
     }
@@ -163,11 +163,11 @@ export function OfferDrawer({
       <DrawerContent className="offer-sheet" initialFocus="content">
         <div className="offer-head">
           <DrawerTitle>ARMADOR DE OFERTAS</DrawerTitle>
-          <DrawerClose>CLOSE</DrawerClose>
+          <DrawerClose>CERRAR</DrawerClose>
         </div>
-        <DrawerDescription>Manual final price. Nothing is submitted to DNCP.</DrawerDescription>
+        <DrawerDescription>El precio final lo cargás vos. No se presenta nada a la DNCP.</DrawerDescription>
         {!tender || !detail ? (
-          <p className={error ? "err" : "note"}>{error || "Loading record…"}</p>
+          <p className={error ? "err" : "note"}>{error || "Cargando el llamado…"}</p>
         ) : (
           <div className="stack">
             <h2 className="clip">{tender.title}</h2>
@@ -182,9 +182,9 @@ export function OfferDrawer({
                 <p>{decision.reason}</p>
               </div>
             ) : null}
-            <div className="section-label">LANDED COST · GS</div>
+            <div className="section-label">COSTO PUESTO EN PARAGUAY · GS</div>
             <p className="note">
-              Landed Gs = (FOB + freight + insurance) × (1 + despacho) × (1 + IVA 10%) × Gs/USD. Despacho is an editable assumption, not a tariff code. Insurance defaults to 0.8% of FOB.
+              Costo puesto = (FOB + flete + seguro) × (1 + despacho) × (1 + IVA 10%) × Gs/USD. El despacho es un supuesto editable, no una partida arancelaria. El seguro arranca en 0,8% del FOB.
             </p>
             <div className="legend-row">
               {benchmarks.map((row) => (
@@ -197,64 +197,64 @@ export function OfferDrawer({
               ))}
             </div>
             <div className="grid-2">
-              <FieldNumber label="Unit FOB USD" value={unitFob} onChange={setUnitFob} min={0} max={5000000} step={0.01} />
-              <FieldNumber label="Quantity" value={qty} onChange={setQty} min={1} max={1000000} step={1} />
-              <FieldNumber label="Freight USD" value={freight} onChange={setFreight} min={0} max={5000000} step={1} />
-              <FieldNumber label="Insurance % of FOB" value={insurancePct} onChange={setInsurancePct} min={0} max={10} step={0.1} />
-              <FieldNumber label="Customs despacho %" value={despachoPct} onChange={setDespachoPct} min={0} max={40} step={0.5} />
-              <FieldNumber label="Manual unit price Gs" value={manual} onChange={setManual} min={0} max={100000000000} step={1000} />
+              <FieldNumber label="FOB unitario USD" value={unitFob} onChange={setUnitFob} min={0} max={5000000} step={0.01} />
+              <FieldNumber label="Cantidad" value={qty} onChange={setQty} min={1} max={1000000} step={1} />
+              <FieldNumber label="Flete USD" value={freight} onChange={setFreight} min={0} max={5000000} step={1} />
+              <FieldNumber label="Seguro % del FOB" value={insurancePct} onChange={setInsurancePct} min={0} max={10} step={0.1} />
+              <FieldNumber label="Despacho aduanero %" value={despachoPct} onChange={setDespachoPct} min={0} max={40} step={0.5} />
+              <FieldNumber label="Precio unitario manual Gs" value={manual} onChange={setManual} min={0} max={100000000000} step={1000} />
             </div>
-            <div className="kv"><span>IVA</span><b>10% locked</b></div>
-            <div className="kv"><span>FX</span><b>{fx.pygPerUsd.toLocaleString("en-US")} {fx.source.toUpperCase()}</b></div>
+            <div className="kv"><span>IVA</span><b>10% fijo</b></div>
+            <div className="kv"><span>Gs/USD</span><b>{formatRate(fx.pygPerUsd)} {fxSourceLabel(fx.source)}</b></div>
             {landed ? (
               <>
                 <div className="kv"><span>CIF USD</span><b>{formatUsd(landed.cifUsd, 2)}</b></div>
                 <div className="kv"><span>Despacho USD</span><b>{formatUsd(landed.dutyUsd, 2)}</b></div>
                 <div className="kv"><span>IVA USD</span><b>{formatUsd(landed.ivaUsd, 2)}</b></div>
-                <div className="kv"><span>Landed</span><b>{formatCompact(landed.landedPyg)} · {formatUsd(landed.landedUsd, 2)}</b></div>
-                <div className="kv"><span>Landed unit</span><b>{formatCompact(landed.unitLandedPyg)}</b></div>
+                <div className="kv"><span>Costo puesto</span><b>{formatCompact(landed.landedPyg)} · {formatUsd(landed.landedUsd, 2)}</b></div>
+                <div className="kv"><span>Costo puesto unitario</span><b>{formatCompact(landed.unitLandedPyg)}</b></div>
                 <div className="kv">
-                  <span>Vs DNCP unit budget</span>
+                  <span>Vs. presupuesto unitario DNCP</span>
                   <b>{budgetUnit != null ? versus(landed.unitLandedPyg, budgetUnit) : "—"}</b>
                 </div>
                 <div className="kv">
-                  <span>Manual vs budget</span>
-                  <b>{manual != null && budgetUnit != null ? versus(manual, budgetUnit) : "Blank"}</b>
+                  <span>Manual vs. presupuesto</span>
+                  <b>{manual != null && budgetUnit != null ? versus(manual, budgetUnit) : "Sin cargar"}</b>
                 </div>
               </>
             ) : (
-              <p className="note">Enter a positive quantity and FX to calculate.</p>
+              <p className="note">Cargá una cantidad y una cotización mayores a cero para calcular.</p>
             )}
             {bench ? (
               <p className="note">
-                Availability is a reference desk, not a stock check. {bench.supplierLabel}. {maskContactText(bench.contact)}. Lead {bench.leadDays} days. {bench.platform}.
+                {bench.supplierLabel}: dato de referencia, no confirma stock. {maskContactText(bench.contact)}. Entrega {bench.leadDays} días. {bench.platform}.
               </p>
             ) : null}
             {tender.nivel5Id || tender.unspscId ? (
               <p className="note">
-                Taxonomy: {tender.nivel5Id ? `Nivel5 ${tender.nivel5Id}` : "—"}
+                Clasificación: {tender.nivel5Id ? `Nivel 5 ${tender.nivel5Id}` : "—"}
                 {tender.unspscId ? ` · UNSPSC ${tender.unspscId}` : ""}
               </p>
             ) : null}
             <p className="note">
-              DNCP open data licensed{" "}
+              Datos abiertos de la DNCP con licencia{" "}
               <a href={DNCP_LICENSE} target="_blank" rel="noreferrer">{DNCP_LICENSE_LABEL}</a>
-              . Manual final price. Nothing is submitted.
+              . El precio final lo cargás vos. No se presenta nada.
             </p>
-            <div className="section-label">CHECKLIST</div>
-            <label className="check"><input type="checkbox" checked={checks.pliego} onChange={(event) => setChecks({ ...checks, pliego: event.target.checked })} /> Pliego and item specs reviewed</label>
-            <label className="check"><input type="checkbox" checked={checks.qty} onChange={(event) => setChecks({ ...checks, qty: event.target.checked })} /> Quantity matches the line</label>
-            <label className="check"><input type="checkbox" checked={checks.lead} onChange={(event) => setChecks({ ...checks, lead: event.target.checked })} /> Lead time fits the deadline</label>
+            <div className="section-label">LISTA DE CONTROL</div>
+            <label className="check"><input type="checkbox" checked={checks.pliego} onChange={(event) => setChecks({ ...checks, pliego: event.target.checked })} /> Revisé el pliego y las especificaciones</label>
+            <label className="check"><input type="checkbox" checked={checks.qty} onChange={(event) => setChecks({ ...checks, qty: event.target.checked })} /> La cantidad coincide con el ítem</label>
+            <label className="check"><input type="checkbox" checked={checks.lead} onChange={(event) => setChecks({ ...checks, lead: event.target.checked })} /> La entrega entra en el plazo</label>
             <div className="section-label">PBC</div>
             <p className="note">{detail.pliego.note}</p>
-            {detail.pliego.template ? <p>Template: {detail.pliego.template}</p> : null}
+            {detail.pliego.template ? <p>Plantilla: {detail.pliego.template}</p> : null}
             <ul>
               {detail.pliego.clauses.map((clause) => (
                 <li key={clause}>{clause}</li>
               ))}
             </ul>
-            <div className="section-label">OCDS ITEMS</div>
-            {detail.items.length === 0 ? <p className="note">No item lines on this record.</p> : (
+            <div className="section-label">ÍTEMS OCDS</div>
+            {detail.items.length === 0 ? <p className="note">Este llamado no tiene ítems.</p> : (
               detail.items.map((item, index) => (
                 <div key={`${item.description}-${item.classificationId ?? ""}-${index}`} className="kv">
                   <span className="clip">{item.description} · {item.quantity ?? "—"} {item.unit ?? ""}</span>
@@ -262,7 +262,7 @@ export function OfferDrawer({
                 </div>
               ))
             )}
-            <button type="button" onClick={() => void copyChecklist()}>COPY CHECKLIST</button>
+            <button type="button" onClick={() => void copyChecklist()}>COPIAR LISTA</button>
             {copyNote ? <pre className="note" style={{ whiteSpace: "pre-wrap" }}>{copyNote}</pre> : null}
           </div>
         )}

@@ -9,7 +9,7 @@ import {
   PaginationPrevious,
 } from "@ui-sdk/react/pagination";
 import { familyLabel } from "@/lib/families";
-import { formatCompact, formatUsd } from "@/lib/format";
+import { formatCompact, formatPct, formatUsd } from "@/lib/format";
 import { companyRuc } from "@/lib/pii";
 import type { SupplierDto } from "@/lib/types";
 import { SourceTag } from "@/components/terminal/format-ui";
@@ -31,17 +31,17 @@ export function SupplierView({
   return (
     <div>
       <p className="note" style={{ padding: "6px 8px" }}>
-        Win rate is wins ÷ recorded bids. It stays blank when the cache only has awards, which is the case for the live DNCP feed. Non-PY footprint marks on seed names are reference marks, not foreign awards.
+        Tasa = adjudicaciones ÷ ofertas registradas. Queda vacía cuando solo hay adjudicaciones, como en los datos en vivo de la DNCP. En los proveedores SEED, los países fuera de PY son marcas de referencia, no adjudicaciones.
       </p>
       <table className="tape-table">
         <thead>
           <tr>
-            <th>Supplier</th>
-            <th className="num">Wins</th>
-            <th className="num">Win rate</th>
-            <th className="num">Volume</th>
-            <th>Categories</th>
-            <th>Footprint</th>
+            <th>Proveedor</th>
+            <th className="num">Adjudic.</th>
+            <th className="num">Tasa</th>
+            <th className="num">Volumen</th>
+            <th>Familias</th>
+            <th>Países</th>
           </tr>
         </thead>
         <tbody>
@@ -57,7 +57,7 @@ export function SupplierView({
                 </span>
               </td>
               <td className="num">{row.wins}</td>
-              <td className="num">{row.winRate == null ? "—" : `${(row.winRate * 100).toFixed(1)}%`}</td>
+              <td className="num">{row.winRate == null ? "—" : formatPct(row.winRate * 100)}</td>
               <td className="num">
                 {formatCompact(row.volumePyg)}
                 <div className="sub">{formatUsd(row.volumeUsd)}</div>
@@ -68,7 +68,7 @@ export function SupplierView({
           ))}
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={6}>0 suppliers for this search.</td>
+              <td colSpan={6}>Ningún proveedor coincide con la búsqueda.</td>
             </tr>
           ) : null}
         </tbody>
@@ -78,23 +78,23 @@ export function SupplierView({
           <div key={`${row.supplierId ?? row.name}-${index}`} className="card">
             <strong className="clip">{row.name}</strong>
             {companyRuc(row.supplierId) ? <div className="sub">{companyRuc(row.supplierId)}</div> : null}
-            <div className="sub">{row.wins} wins · {row.winRate == null ? "win rate n/a" : `${(row.winRate * 100).toFixed(1)}%`} · {formatCompact(row.volumePyg)}</div>
+            <div className="sub">{row.wins} {row.wins === 1 ? "adjudicación" : "adjudicaciones"} · {row.winRate == null ? "sin tasa" : formatPct(row.winRate * 100)} · {formatCompact(row.volumePyg)}</div>
             <div className="sub">{row.footprint.join(" · ")} · {row.categories.map(familyLabel).join(", ")}</div>
           </div>
         ))}
       </div>
       <div className="pager">
-        <Pagination aria-label="Supplier pages" page={page} pageCount={pageCount} onPageChange={(next) => onPage(next)}>
+        <Pagination aria-label="Páginas de proveedores" page={page} pageCount={pageCount} onPageChange={(next) => onPage(next)}>
           <PaginationList>
             {({ items }) => (
               <>
-                <PaginationItem><PaginationPrevious>PREV</PaginationPrevious></PaginationItem>
+                <PaginationItem><PaginationPrevious>ANT.</PaginationPrevious></PaginationItem>
                 {items.map((item, index) => (
                   <PaginationItem key={`${String(item)}-${index}`}>
                     {typeof item === "number" ? <PaginationLink page={item} /> : <span>…</span>}
                   </PaginationItem>
                 ))}
-                <PaginationItem><PaginationNext>NEXT</PaginationNext></PaginationItem>
+                <PaginationItem><PaginationNext>SIG.</PaginationNext></PaginationItem>
               </>
             )}
           </PaginationList>

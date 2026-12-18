@@ -16,12 +16,12 @@ const display = Barlow_Condensed({
 
 export const metadata: Metadata = {
   title: "DNCP Terminal",
-  description: "Paraguay DNCP and Mercosur procurement tape. Prices in guaraníes with a BCP reference FX.",
+  description: "Llamados y adjudicaciones de la DNCP y el Mercosur. Precios en guaraníes con cotización de referencia del BCP.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${mono.variable} ${display.variable}`}>
+    <html lang="es-PY" className={`${mono.variable} ${display.variable}`}>
       <body>{children}</body>
     </html>
   );

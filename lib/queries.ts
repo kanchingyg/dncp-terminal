@@ -568,7 +568,7 @@ export function getMeta(fx: FxQuote): MetaDto {
     open: open ?? 0,
     awarded: awarded ?? 0,
     lastSync: last ? str(last, "finished_at") : null,
-    syncMessage: last ? (str(last, "message") ?? "No sync yet") : "No sync yet. Seed dataset and the DNCP snapshot are loaded.",
+    syncMessage: last ? (str(last, "message") ?? "") : "Sin sincronizar. Se muestran los datos SEED y la captura de la DNCP.",
     ticker: tickerRows.map((row) => ({
       title: str(row, "title") ?? "",
       awardPyg: effectivePyg(num(row, "native_award"), num(row, "award_pyg"), str(row, "native_currency"), fx),
