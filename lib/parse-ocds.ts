@@ -1,7 +1,7 @@
 import { classifyFamily } from "@/lib/families";
 import { asArray, asNumber, asRecord, asString } from "@/lib/json";
 import { displayPartyName, maskSupplierId, maskUyRut } from "@/lib/pii";
-import { extractClassifications } from "@/lib/taxonomy";
+import { catmatFitsFamily, extractClassifications } from "@/lib/taxonomy";
 import type { Country, LineItem, SourceKind, TenderInsert, TenderStatus } from "@/lib/types";
 
 const DNCP_HOST = "https://www.contrataciones.gov.py";
@@ -524,7 +524,8 @@ export function parseComprasMaterialPage(payload: unknown, family: string): Tend
         title: title.slice(0, 400),
         buyer: asString(row.nomeUasg) ?? "UASG",
         category: asString(row.forma) ?? "CATMAT",
-        family,
+        // A row whose code is not mapped to the family has no comparable reference price.
+        family: catmatFitsFamily(code, family) ? family : "otros",
         status: "awarded",
         statusDetails: "Compras.gov.br material price",
         method: asString(row.forma) ?? "pesquisa-preco",
