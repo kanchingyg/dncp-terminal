@@ -240,7 +240,10 @@ function orderClause(sort: SortKey, dir: "asc" | "desc"): string {
     case "published":
       return `COALESCE(published_at, '') ${direction}`;
     case "deadline":
-      return `COALESCE(deadline, '') ${direction}`;
+      // Ascending means "closing soonest": upcoming deadlines first, then past ones.
+      return dir === "asc"
+        ? `deadline IS NULL, datetime(deadline) < datetime('now'), datetime(deadline) ASC`
+        : `deadline IS NULL, datetime(deadline) DESC`;
     case "budget":
       return `sort_budget IS NULL, sort_budget ${direction}`;
     case "award":

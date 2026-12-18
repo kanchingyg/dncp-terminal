@@ -110,6 +110,11 @@ describe("deadlines", () => {
     expect(ids("open")).toEqual(["future:open", "none:open"]);
     expect(ids("closed")).toEqual(["past:closed"]);
   });
+
+  test("sorting by deadline puts the next one to close first", () => {
+    const page = listTenders({ ...defaultListQuery(), country: "BR", q: "Plazo prueba", sort: "deadline", dir: "asc" }, defaultFx());
+    expect(page.rows.map((row) => row.id)).toEqual(["future", "past", "none"]);
+  });
 });
 
 describe("Engineer Pass 1 · memory prune", () => {
