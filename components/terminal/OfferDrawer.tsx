@@ -64,11 +64,13 @@ export function OfferDrawer({
   open,
   onOpenChange,
   detail,
+  error,
   fx,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   detail: TenderDetail | null;
+  error: string;
   fx: FxQuote;
 }) {
   const tender = detail?.tender ?? null;
@@ -165,7 +167,7 @@ export function OfferDrawer({
         </div>
         <DrawerDescription>Manual final price. Nothing is submitted to DNCP.</DrawerDescription>
         {!tender || !detail ? (
-          <p className="note">Select a tender from the tape.</p>
+          <p className={error ? "err" : "note"}>{error || "Loading record…"}</p>
         ) : (
           <div className="stack">
             <h2 className="clip">{tender.title}</h2>
