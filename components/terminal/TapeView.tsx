@@ -37,7 +37,7 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   return (
     <div>
-      <table className="tape-table">
+      <table className="tape-table tape-main">
         <caption className="sub" style={{ captionSide: "top", textAlign: "left", padding: "4px 6px" }}>
           Paraguay tape. Spread is the unit price versus the family median of PY awards in this cache.
         </caption>

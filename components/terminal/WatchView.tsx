@@ -103,7 +103,7 @@ export function WatchView({ onOpen }: { onOpen: (id: string) => void }) {
     <div className="stack" style={{ padding: 8 }}>
       <div className="section-label">PRODUCT LINES</div>
       <p className="note">Watches stay in this browser. Opening a row drafts a checklist. Nothing is filed.</p>
-      <div className="command-line" style={{ padding: 0, border: 0 }}>
+      <div className="watch-form">
         <input aria-label="Product line" placeholder="Product line" value={query} onChange={(event) => setQuery(event.target.value)} />
         <select aria-label="Watch family" value={family} onChange={(event) => setFamily(event.target.value)}>
           <option value="all">All families</option>
