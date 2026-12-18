@@ -32,6 +32,28 @@ describe("Compras.gov.br rows keep a family only when their CATMAT code fits it"
     expect(rows[0]?.family).toBe("otros");
   });
 
+  test("numeric catalog codes, as the live API sends them, are matched too", () => {
+    const rows = parseComprasMaterialPage(
+      { resultado: [{ ...materialRow("206504", "Mesa escritório", 900), codigoItemCatalogo: 206504 }] },
+      "mobiliario",
+    );
+    expect(rows[0]?.family).toBe("mobiliario");
+    expect(rows[0]?.items[0]?.classificationId).toBe("206504");
+  });
+
+  test("an idCompra too large for a JS number falls back to idItemCompra, so rows keep distinct ids", () => {
+    const rows = parseComprasMaterialPage(
+      {
+        resultado: [
+          { ...materialRow("206504", "Mesa", 900), idCompra: 15590806000922026, idItemCompra: 13478043 },
+          { ...materialRow("206504", "Mesa", 950), idCompra: 15590806000922027, idItemCompra: 13478044 },
+        ],
+      },
+      "mobiliario",
+    );
+    expect(rows.map((row) => row.ocid)).toEqual(["item-13478043", "item-13478044"]);
+  });
+
   test("a row whose code is mapped to the family keeps it", () => {
     const rows = parseComprasMaterialPage(
       { resultado: [materialRow("206504", "Mesa escritório", 900)] },
