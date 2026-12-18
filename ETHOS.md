@@ -14,6 +14,8 @@ Allowed, required form for price distance:
 - `DESVÍO +X.X% vs MEDIANA DNCP 24m, n=N`
 - Tooltip must state the formula: `(precio − mediana) / mediana × 100` on PY awarded unit prices in the family cache window
 - Link to the source OCDS record when available
+- Dense table rows and phone cards may split this string under a `Desvío` column header: `+X.X%` over `vs MEDIANA DNCP 24m, n=N`. The full string stays in the cell's tooltip and `aria-label` and in the detail panel.
+- No DESVÍO when the median rests on fewer than 5 awards (`MIN_MEDIAN_N` in `lib/stats.ts`); the cell shows `n=N < 5` instead.
 
 Other descriptive flags (facts from the record, not moral claims):
 

@@ -65,6 +65,20 @@ export function formatDesvioBadge(
   return `DESVÍO ${sign}${pct.toFixed(1)}% vs ${base}, ${sample}`;
 }
 
+/** A median from fewer awards than this is too thin to compare against; no DESVÍO is shown. */
+export const MIN_MEDIAN_N = 5;
+
+/** Dense cells split the ETHOS form in two: "+34.0%" over "vs MEDIANA DNCP 24m, n=141". */
+export function formatDesvioPct(pct: number | null): string | null {
+  const badge = formatDesvioBadge(pct, 1);
+  return badge ? badge.slice("DESVÍO ".length, badge.indexOf(" vs ")) : null;
+}
+
+export function formatMedianBasis(n: number | null, medianSource: MedianSource | null = "dncp"): string {
+  const badge = formatDesvioBadge(0, n, medianSource) ?? "";
+  return badge.slice(badge.indexOf("vs "));
+}
+
 export function formatOferenteUnico(bidderCount: number | null): string | null {
   if (bidderCount == null || !Number.isFinite(bidderCount) || bidderCount < 1) return null;
   if (bidderCount !== 1) return null;

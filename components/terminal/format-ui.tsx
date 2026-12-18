@@ -1,8 +1,11 @@
 import { safeHttps } from "@/lib/format";
 import {
   formatDesvioBadge,
+  formatDesvioPct,
+  formatMedianBasis,
   formatOferenteUnico,
   formatPlazo,
+  MIN_MEDIAN_N,
   SPREAD_METHOD,
 } from "@/lib/stats";
 import type { MedianSource, SourceKind, SpreadLabel, TenderDto, TenderStatus } from "@/lib/types";
@@ -78,6 +81,33 @@ export function StatFlags({ row, withLinks = true }: { row: TenderDto; withLinks
           N5 {row.nivel5Id}
         </span>
       ) : null}
+    </span>
+  );
+}
+
+function spreadTone(label: SpreadLabel | null): string {
+  return label === "desvio_extremo" ? "tone-risk" : label === "desvio_alto" ? "tone-spread" : label === "bajo_mediana" ? "tone-below" : "";
+}
+
+/** Dense table/card cell: signed % on top, median basis below. The full badge text is the label. */
+export function DesvioCell({ row }: { row: TenderDto }) {
+  const pct = formatDesvioPct(row.spreadPct);
+  const unico = formatOferenteUnico(row.bidderCount);
+  if (!pct) {
+    const thin = row.medianN != null && row.medianN > 0 && row.medianN < MIN_MEDIAN_N;
+    return (
+      <span className="desvio-cell" title={thin ? `Mediana con n=${row.medianN}: muy pocas adjudicaciones para comparar.` : undefined}>
+        <span className="num muted">—</span>
+        {thin ? <span className="sub num">n={row.medianN} &lt; {MIN_MEDIAN_N}</span> : null}
+      </span>
+    );
+  }
+  const full = formatDesvioBadge(row.spreadPct, row.medianN ?? null, row.medianSource ?? null) ?? "";
+  return (
+    <span className="desvio-cell" title={`${full}. ${SPREAD_METHOD}`} aria-label={full}>
+      <span className={`desvio-pct num ${spreadTone(row.spreadLabel)}`}>{pct}</span>
+      <span className="sub num">{formatMedianBasis(row.medianN ?? null, row.medianSource ?? null)}</span>
+      {unico ? <span className="sub tone-below">{unico}</span> : null}
     </span>
   );
 }

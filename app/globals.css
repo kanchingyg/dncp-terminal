@@ -228,10 +228,8 @@ h1, h2, h3, p { margin: 0; }
 .tape-main th:nth-child(1) { width: 84px; }
 .tape-main th:nth-child(3) { width: 17%; }
 .tape-main th:nth-child(4), .tape-main th:nth-child(5) { width: 86px; }
-.tape-main th:nth-child(6) { width: 178px; text-align: left; }
 .tape-main th:nth-child(7) { width: 84px; }
-.tape-main .spread-cell { text-align: left; }
-.tape-main .spread-cell .tag, .rail .spread-cell .tag { white-space: normal; }
+.rail .spread-cell .tag { white-space: normal; }
 .tape-main .clip:not(.sub) {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -488,8 +486,33 @@ h1, h2, h3, p { margin: 0; }
   .app { padding-bottom: 48px; }
   .grid-2 { grid-template-columns: 1fr; }
   .filters input, .search-input { width: 160px; max-width: none; }
+  /* Phone: search gets its own row, filters share the next one; nothing scrolls sideways. */
+  .command-line { flex-wrap: wrap; overflow-x: visible; padding: 4px; gap: 4px; }
+  .filters { flex: 1 1 100%; min-width: 0; }
+  .filters input { flex: 1 1 auto; width: auto; min-width: 0; }
+  .filters button { padding: 0 6px; font-size: 11px; }
+  .command-line > select { flex: 1 1 0; min-width: 0; font-size: 11px; }
+  .count { flex: 1 1 100%; text-align: right; font-size: 10px; }
+  /* Medianas: P25/P75 are detail; keep N, median and both DESVÍO counts on a phone. */
+  .family-table :is(th, td):nth-child(4), .family-table :is(th, td):nth-child(5) { display: none; }
+  .family-table { min-width: 0; }
+  .offer-sheet h2.clip { white-space: normal; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ticker-track { animation: none; padding-left: 8px; }
 }
+
+/* Llamados: one signed % per row instead of a badge pile. */
+.muted { color: var(--muted); }
+.tag-stack { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.desvio-cell { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.desvio-pct { font-size: 13px; font-weight: 500; color: var(--text); }
+.tone-risk { color: var(--red); }
+.tone-spread { color: var(--amber); }
+.tone-below { color: var(--cyan); }
+.tape-main th:nth-child(6) { width: 120px; text-align: right; }
+.tape-main td { vertical-align: top; }
+.card-tags { display: inline-flex; gap: 4px; }
+.card h2 { margin: 4px 0 2px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.card-bot { margin-top: 6px; align-items: flex-end; }

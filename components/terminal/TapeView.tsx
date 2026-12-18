@@ -11,7 +11,8 @@ import {
 import { formatCompact, formatDay, formatUsd } from "@/lib/format";
 import { companyRuc } from "@/lib/pii";
 import type { TenderDto } from "@/lib/types";
-import { SourceTag, StatFlags, StatusTag } from "@/components/terminal/format-ui";
+import { formatPlazo } from "@/lib/stats";
+import { DesvioCell, SourceTag, StatFlags, StatusTag } from "@/components/terminal/format-ui";
 
 type Props = {
   rows: TenderDto[];
@@ -25,6 +26,7 @@ type Props = {
 };
 
 function moneyPair(pyg: number | null, usd: number | null) {
+  if (pyg == null) return <div className="num muted">—</div>;
   return (
     <>
       <div className="num">{formatCompact(pyg)}</div>
@@ -48,8 +50,8 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
             <th>Convocante</th>
             <th className="num">Presup.</th>
             <th className="num">Adjudic.</th>
-            <th className="num">Vs. mediana</th>
-            <th>Cierre</th>
+            <th className="num">Desvío</th>
+            <th className="num">Cierre</th>
           </tr>
         </thead>
         <tbody>
@@ -61,7 +63,10 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
               onDoubleClick={() => onOpen(row.id)}
             >
               <td>
-                <StatusTag status={row.status} /> <SourceTag source={row.source} />
+                <span className="tag-stack">
+                  <StatusTag status={row.status} />
+                  <SourceTag source={row.source} />
+                </span>
               </td>
               <td>
                 <span className="clip">{row.title}</span>
@@ -70,8 +75,11 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
               <td><span className="clip">{row.buyer}</span></td>
               <td>{moneyPair(row.budgetPyg, row.budgetUsd)}</td>
               <td>{moneyPair(row.awardPyg, row.awardUsd)}</td>
-              <td><StatFlags row={row} /></td>
-              <td className="num">{formatDay(row.deadline)}</td>
+              <td className="num"><DesvioCell row={row} /></td>
+              <td className="num">
+                <div>{formatDay(row.deadline)}</div>
+                <div className="sub">{formatPlazo(row.plazoDays)?.replace("PLAZO ", "plazo ") ?? ""}</div>
+              </td>
             </tr>
           ))}
           {rows.length === 0 ? (
@@ -94,16 +102,19 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
             }}
           >
             <span className="card-top">
-              <span>
+              <span className="card-tags">
                 <StatusTag status={row.status} /> <SourceTag source={row.source} />
               </span>
-              <StatFlags row={row} withLinks={false} />
+              <span className="sub num">cierra {formatDay(row.deadline)}</span>
             </span>
             <h2>{row.title}</h2>
             <span className="sub clip">{row.buyer} · {row.familyLabel}</span>
             <span className="card-bot">
-              <span>{formatCompact(row.budgetPyg)}</span>
-              <span>{row.awardPyg != null ? formatCompact(row.awardPyg) : "Sin adjudicar"}</span>
+              <span className="num">
+                {formatCompact(row.awardPyg ?? row.budgetPyg)}
+                <span className="sub"> {row.awardPyg != null ? "adjudicado" : "presupuesto"}</span>
+              </span>
+              <DesvioCell row={row} />
             </span>
           </button>
         ))}
@@ -151,12 +162,13 @@ export function RailPreview({
         <StatusTag status={row.status} /> <SourceTag source={row.source} /> <span className="tag">{row.platform}</span>
       </div>
       <div className="kv"><span>Presupuesto</span><b>{formatCompact(row.budgetPyg)} · {formatUsd(row.budgetUsd)}</b></div>
-      <div className="kv"><span>Adjudicado</span><b>{formatCompact(row.awardPyg)} · {formatUsd(row.awardUsd)}</b></div>
+      <div className="kv"><span>Adjudicado</span><b>{row.awardPyg != null ? `${formatCompact(row.awardPyg)} · ${formatUsd(row.awardUsd)}` : "—"}</b></div>
       <div className="kv"><span>Presupuesto unitario</span><b>{formatCompact(row.unitBudgetPyg)}</b></div>
       <div className="kv"><span>Adjudicado unitario</span><b>{formatCompact(row.unitAwardPyg)}</b></div>
       <div className="kv"><span>Proveedor</span><b className="clip">{row.supplierName ?? "—"}</b></div>
       {companyRuc(row.supplierId) ? <div className="kv"><span>Identificación</span><b>{companyRuc(row.supplierId)}</b></div> : null}
-      <div className="kv"><span>Vs. mediana</span><b><StatFlags row={row} /></b></div>
+      <div className="section-label">VS. MEDIANA</div>
+      <StatFlags row={row} />
       {row.unspscId ? <div className="kv"><span>UNSPSC</span><b>{row.unspscId}{row.nivel5Id ? ` · N5 ${row.nivel5Id}` : ""}</b></div> : null}
       <p className="note">
         DESVÍO = (precio unitario − mediana de la familia) / mediana. Cada familia mezcla especificaciones distintas. Es un dato estadístico, no una conclusión sobre el proveedor. Datos abiertos DNCP: CC-BY 4.0.

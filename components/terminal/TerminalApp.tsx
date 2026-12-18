@@ -427,7 +427,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
             <option value="award:desc">Adjudicado</option>
             <option value="spread:desc">Desvío</option>
           </select>
-          <span className="count">{total.toLocaleString("es-PY")}</span>
+          <span className="count num">{total.toLocaleString("es-PY")} {total === 1 ? "resultado" : "resultados"}</span>
         </div>
         {error ? <p className="err" style={{ padding: "2px 8px" }}>{error}</p> : null}
         <div className="workspace">

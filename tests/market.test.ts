@@ -10,7 +10,7 @@ import { companyRuc, displayPartyName, maskContactText, maskUyRut } from "@/lib/
 import { familyStats, getMeta, listTenders } from "@/lib/queries";
 import { seedTenders } from "@/lib/seed";
 import { sourcingCall } from "@/lib/sourcing";
-import { formatDesvioBadge, median, spreadAssessment } from "@/lib/stats";
+import { formatDesvioBadge, formatDesvioPct, formatMedianBasis, median, MIN_MEDIAN_N, spreadAssessment } from "@/lib/stats";
 import { extractClassifications, unspscFromNivel5 } from "@/lib/taxonomy";
 
 const bcpHtml = `
@@ -205,5 +205,24 @@ describe("families", () => {
     ];
     for (const [title, family] of cases) expect([title, classifyFamily("", title)]).toEqual([title, family]);
     expect(classifyFamily("Servicios de Construccion y Mantenimiento", "Reparación de cubierta")).toBe("obras");
+  });
+});
+
+describe("dense DESVÍO cell", () => {
+  test("splits the ETHOS form without changing its wording", () => {
+    expect(formatDesvioPct(29)).toBe("+29.0%");
+    expect(formatDesvioPct(-3.84)).toBe("-3.8%");
+    expect(formatDesvioPct(null)).toBeNull();
+    expect(formatMedianBasis(141, "dncp")).toBe("vs MEDIANA DNCP 24m, n=141");
+    expect(formatMedianBasis(5, "seed")).toBe("vs MEDIANA SEED, n=5");
+    expect(`DESVÍO ${formatDesvioPct(29)} ${formatMedianBasis(141, "dncp")}`).toBe(formatDesvioBadge(29, 141, "dncp")!);
+  });
+
+  test("no DESVÍO on a median thinner than MIN_MEDIAN_N", () => {
+    expect(MIN_MEDIAN_N).toBe(5);
+    const { rows } = listTenders({ ...defaultListQuery(), country: "all", pageSize: 50 }, defaultFx());
+    for (const row of rows) {
+      if (row.medianN == null || row.medianN < MIN_MEDIAN_N) expect(row.spreadPct).toBeNull();
+    }
   });
 });

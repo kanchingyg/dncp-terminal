@@ -3,7 +3,7 @@ import { likeContains, pygToUsd, safeHttps } from "@/lib/format";
 import { asArray } from "@/lib/json";
 import { getDb, medianGroups } from "@/lib/db";
 import { displayPartyName, maskSupplierId } from "@/lib/pii";
-import { median, plazoDays, quantile, spreadAssessment } from "@/lib/stats";
+import { median, MIN_MEDIAN_N, plazoDays, quantile, spreadAssessment } from "@/lib/stats";
 import type {
   BenchmarkDto,
   Country,
@@ -182,7 +182,8 @@ function toDto(row: SqlRow, fx: FxQuote): TenderDto {
   const medianN = num(row, "median_n");
   const medianSource = asMedianSource(str(row, "median_source"));
   const compare = status === "awarded" ? (unitAwardPyg ?? unitBudgetPyg) : unitBudgetPyg;
-  const spread = spreadAssessment(compare, medianPyg);
+  const spread =
+    medianN != null && medianN >= MIN_MEDIAN_N ? spreadAssessment(compare, medianPyg) : { pct: null, label: null };
   const family = str(row, "family") ?? "otros";
   const ocid = str(row, "ocid") ?? "";
   const platform = str(row, "platform") ?? "";
@@ -261,7 +262,7 @@ const SELECT_BODY = `
   SELECT
     inner_row.*,
     CASE
-      WHEN inner_row.median_pyg > 0 AND inner_row.unit_compare_pyg > 0
+      WHEN inner_row.median_pyg > 0 AND inner_row.unit_compare_pyg > 0 AND inner_row.median_n >= ${MIN_MEDIAN_N}
       THEN (inner_row.unit_compare_pyg - inner_row.median_pyg) * 100.0 / inner_row.median_pyg
       ELSE NULL
     END AS spread_pct
