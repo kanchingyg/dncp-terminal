@@ -5,7 +5,7 @@ import { parseBcpFluctuante, defaultFx } from "@/lib/fx";
 import { landedCost } from "@/lib/landed";
 import { defaultListQuery } from "@/lib/list-query";
 import { parseArceRss, parseRecordPackage } from "@/lib/parse-ocds";
-import { companyRuc, displayPartyName, maskContactText } from "@/lib/pii";
+import { companyRuc, displayPartyName, maskContactText, maskUyRut } from "@/lib/pii";
 import { familyStats, getMeta, listTenders } from "@/lib/queries";
 import { seedTenders } from "@/lib/seed";
 import { sourcingCall } from "@/lib/sourcing";
@@ -173,5 +173,15 @@ describe("company identity", () => {
     for (const id of ["PY-RUC-[omitted]", "PY-RUC-1234567-8", "[CPF omitted]", "seed-ruc-3", null]) {
       expect(companyRuc(id)).toBeNull();
     }
+  });
+});
+
+describe("foreign suppliers", () => {
+  test("company ids survive and sole traders' RUT does not", () => {
+    expect(displayPartyName("CNPJ 24425034000196", "CNPJ 24425034000196")).toBe("CNPJ 24425034000196");
+    expect(displayPartyName("ROCHE LTD")).toBe("ROCHE LTD");
+    expect(maskUyRut("R211887500011", "EXPRESO MINUANO S.R.L.")).toBe("R211887500011");
+    expect(maskUyRut("R216950670013", "SILVA PEREZ HEBERT")).toBe("[RUT omitted]");
+    expect(maskContactText("Tel 0981 123456")).toContain("[phone omitted]");
   });
 });

@@ -1,6 +1,6 @@
 import { classifyFamily } from "@/lib/families";
 import { asArray, asNumber, asRecord, asString } from "@/lib/json";
-import { displayPartyName, maskSupplierId } from "@/lib/pii";
+import { displayPartyName, maskSupplierId, maskUyRut } from "@/lib/pii";
 import { extractClassifications } from "@/lib/taxonomy";
 import type { Country, LineItem, SourceKind, TenderInsert, TenderStatus } from "@/lib/types";
 
@@ -465,7 +465,7 @@ export function parseArceRelease(payload: unknown, source: SourceKind = "live"):
         deadline,
         awardDate: asString(award.date),
         supplierName: displayPartyName(supplier ? asString(supplier.name) : null),
-        supplierId: maskSupplierId(supplier ? asString(supplier.id) : null),
+        supplierId: supplier ? maskUyRut(asString(supplier.id), asString(supplier.name)) : null,
         supplierCountry: "UY",
         country: "UY",
         platform: "ARCE",
