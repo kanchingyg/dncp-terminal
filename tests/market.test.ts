@@ -6,7 +6,7 @@ import { landedCost } from "@/lib/landed";
 import { defaultListQuery } from "@/lib/list-query";
 import { parseArceRss, parseRecordPackage } from "@/lib/parse-ocds";
 import { displayPartyName, maskContactText } from "@/lib/pii";
-import { getMeta, listTenders } from "@/lib/queries";
+import { familyStats, getMeta, listTenders } from "@/lib/queries";
 import { seedTenders } from "@/lib/seed";
 import { sourcingCall } from "@/lib/sourcing";
 import { formatDesvioBadge, median, spreadAssessment } from "@/lib/stats";
@@ -149,5 +149,16 @@ describe("manual FX input", () => {
   test("reads Spanish and plain rates", () => {
     expect(["6.300", "6.300,50", "6300,5", "6251.29", "6279"].map(parseRate)).toEqual([6300, 6300.5, 6300.5, 6251.29, 6279]);
     expect(["", "abc", "6,3,1", "-6300"].map(parseRate)).toEqual([null, null, null, null]);
+  });
+});
+
+describe("family medians", () => {
+  test("SPREADS and the tape badge use the same median, n and source", () => {
+    const stats = familyStats();
+    expect(stats.length).toBeGreaterThan(10);
+    for (const stat of stats) {
+      const row = listTenders({ ...defaultListQuery(), family: stat.family, pageSize: 1 }, defaultFx()).rows[0];
+      expect([row?.medianPyg, row?.medianN, row?.medianSource]).toEqual([stat.medianPyg, stat.n, stat.medianSource]);
+    }
   });
 });

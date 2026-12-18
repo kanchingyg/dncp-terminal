@@ -3,7 +3,7 @@ import { fold } from "@/lib/format";
 import { median } from "@/lib/stats";
 import { seedBenchmarks, seedMonthly, seedTenders, type BenchmarkInsert, type MonthlyInsert } from "@/lib/seed";
 import { snapshotRows } from "@/lib/snapshot";
-import type { TenderInsert } from "@/lib/types";
+import type { MedianSource, TenderInsert } from "@/lib/types";
 
 const globalDb = globalThis as unknown as { __dncpDb?: DatabaseSync };
 
@@ -62,62 +62,42 @@ function insertTender(db: DatabaseSync, row: TenderInsert, mode: "replace" | "ig
   );
 }
 
-export function refreshMedians(db: DatabaseSync = getDb()): void {
+export type MedianGroup = { source: MedianSource; prices: number[] };
+
+/** The prices behind each family median: DNCP awards of the last 24 months, or SEED when there are none. */
+export function medianGroups(db: DatabaseSync = getDb()): Map<string, MedianGroup> {
   const cutoff = new Date(Date.now() - 24 * 30 * 86_400_000).toISOString();
-  const real = db
+  const rows = db
     .prepare(
-      `SELECT family, unit_award_pyg AS price
+      `SELECT family, unit_award_pyg AS price, source = 'seed' AS is_seed
        FROM tenders
        WHERE role = 'tender' AND status = 'awarded' AND country = 'PY'
-         AND source IN ('live', 'snapshot')
+         AND source IN ('live', 'snapshot', 'seed')
          AND unit_award_pyg IS NOT NULL AND unit_award_pyg > 0
-         AND COALESCE(award_date, published_at, '') >= ?`,
+         AND COALESCE(award_date, published_at, '') >= ?
+       ORDER BY is_seed`,
     )
-    .all(cutoff) as Array<{ family?: string; price?: number }>;
-  const seed = db
-    .prepare(
-      `SELECT family, unit_award_pyg AS price
-       FROM tenders
-       WHERE role = 'tender' AND status = 'awarded' AND country = 'PY'
-         AND source = 'seed'
-         AND unit_award_pyg IS NOT NULL AND unit_award_pyg > 0
-         AND COALESCE(award_date, published_at, '') >= ?`,
-    )
-    .all(cutoff) as Array<{ family?: string; price?: number }>;
-
-  const realGroups = new Map<string, number[]>();
-  for (const row of real) {
+    .all(cutoff) as Array<{ family?: string; price?: number; is_seed?: number }>;
+  const groups = new Map<string, MedianGroup>();
+  for (const row of rows) {
     if (typeof row.family !== "string" || typeof row.price !== "number" || !Number.isFinite(row.price)) continue;
-    const list = realGroups.get(row.family) ?? [];
-    list.push(row.price);
-    realGroups.set(row.family, list);
+    const source: MedianSource = row.is_seed ? "seed" : "dncp";
+    const group = groups.get(row.family) ?? { source, prices: [] };
+    if (group.source === source) group.prices.push(row.price);
+    groups.set(row.family, group);
   }
-  const seedGroups = new Map<string, number[]>();
-  for (const row of seed) {
-    if (typeof row.family !== "string" || typeof row.price !== "number" || !Number.isFinite(row.price)) continue;
-    const list = seedGroups.get(row.family) ?? [];
-    list.push(row.price);
-    seedGroups.set(row.family, list);
-  }
+  return groups;
+}
 
-  const families = new Set([...realGroups.keys(), ...seedGroups.keys()]);
+export function refreshMedians(db: DatabaseSync = getDb()): void {
+  const groups = medianGroups(db);
   db.exec("DELETE FROM family_median");
   const insert = db.prepare(
     "INSERT INTO family_median (family, median_pyg, n, median_source) VALUES (?, ?, ?, ?)",
   );
-  for (const family of families) {
-    const realValues = realGroups.get(family);
-    if (realValues && realValues.length > 0) {
-      const mid = median(realValues);
-      if (mid == null) continue;
-      insert.run(family, mid, realValues.length, "dncp");
-      continue;
-    }
-    const seedValues = seedGroups.get(family);
-    if (!seedValues || seedValues.length === 0) continue;
-    const mid = median(seedValues);
-    if (mid == null) continue;
-    insert.run(family, mid, seedValues.length, "seed");
+  for (const [family, { source, prices }] of groups) {
+    const mid = median(prices);
+    if (mid != null) insert.run(family, mid, prices.length, source);
   }
 }
 

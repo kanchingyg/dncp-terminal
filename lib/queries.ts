@@ -1,7 +1,7 @@
 import { familyLabel } from "@/lib/families";
 import { likeContains, pygToUsd, safeHttps } from "@/lib/format";
 import { asArray } from "@/lib/json";
-import { getDb } from "@/lib/db";
+import { getDb, medianGroups } from "@/lib/db";
 import { displayPartyName, maskSupplierId } from "@/lib/pii";
 import { median, plazoDays, quantile, spreadAssessment } from "@/lib/stats";
 import type {
@@ -406,24 +406,8 @@ export function listSeries(family: string, fx: FxQuote): SeriesPoint[] {
 }
 
 export function familyStats(): FamilyStat[] {
-  const rows = getDb()
-    .prepare(
-      `SELECT family, unit_award_pyg AS price
-       FROM tenders
-       WHERE role = 'tender' AND status = 'awarded' AND country = 'PY' AND unit_award_pyg > 0`,
-    )
-    .all() as SqlRow[];
-  const groups = new Map<string, number[]>();
-  for (const row of rows) {
-    const family = str(row, "family");
-    const price = num(row, "price");
-    if (!family || price == null) continue;
-    const list = groups.get(family) ?? [];
-    list.push(price);
-    groups.set(family, list);
-  }
   const stats: FamilyStat[] = [];
-  for (const [family, prices] of groups) {
+  for (const [family, { source, prices }] of medianGroups()) {
     const mid = median(prices);
     let alto = 0;
     let extremo = 0;
@@ -436,6 +420,7 @@ export function familyStats(): FamilyStat[] {
       family,
       label: familyLabel(family),
       n: prices.length,
+      medianSource: source,
       medianPyg: mid,
       p25Pyg: quantile(prices, 0.25),
       p75Pyg: quantile(prices, 0.75),

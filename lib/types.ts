@@ -134,6 +134,7 @@ export type FamilyStat = {
   family: string;
   label: string;
   n: number;
+  medianSource: MedianSource;
   medianPyg: number | null;
   p25Pyg: number | null;
   p75Pyg: number | null;
