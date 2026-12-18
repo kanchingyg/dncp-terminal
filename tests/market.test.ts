@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
+import { classifyFamily } from "@/lib/families";
 import { parseRate } from "@/lib/format";
 import { parseBcpFluctuante, defaultFx } from "@/lib/fx";
 import { landedCost } from "@/lib/landed";
@@ -183,5 +184,26 @@ describe("foreign suppliers", () => {
     expect(maskUyRut("R211887500011", "EXPRESO MINUANO S.R.L.")).toBe("R211887500011");
     expect(maskUyRut("R216950670013", "SILVA PEREZ HEBERT")).toBe("[RUT omitted]");
     expect(maskContactText("Tel 0981 123456")).toContain("[phone omitted]");
+  });
+});
+
+describe("families", () => {
+  test("match words, not fragments of other words", () => {
+    const cases: Array<[string, string]> = [
+      ["Reparación y Adecuación de Cubierta de Palacete", "otros"],
+      ["Servicio de cobranza con mano de obra", "otros"],
+      ["Limpieza de desagüe pluvial", "limpieza"],
+      ["Ración para animales", "alimentos"],
+      ["Reparación de obras viales", "obras"],
+      ["Mantenimiento de red vial", "obras"],
+      ["AQUISIÇÃO DE 01 VEÍCULO UTILITÁRIO", "vehiculos"],
+      ["Equipamentos para limpeza", "limpieza"],
+      ["Materiais elétricos e de iluminação", "electrico"],
+      ["Material eléctrico", "electrico"],
+      ["Insumos médicos varios", "insumos-medicos"],
+      ["Contas de correio eletrônico", "otros"],
+    ];
+    for (const [title, family] of cases) expect([title, classifyFamily("", title)]).toEqual([title, family]);
+    expect(classifyFamily("Servicios de Construccion y Mantenimiento", "Reparación de cubierta")).toBe("obras");
   });
 });
