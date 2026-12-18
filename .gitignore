@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+.bun
+*.log
+.env
+.env.*
+tsconfig.tsbuildinfo
+node_modules/
+.next/
+.env*
+.dev.vars*
+*.pem
+*.key
+.npmrc
+secrets.*

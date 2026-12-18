@@ -1,0 +1,145 @@
+import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { parseBcpFluctuante, defaultFx } from "@/lib/fx";
+import { landedCost } from "@/lib/landed";
+import { defaultListQuery } from "@/lib/list-query";
+import { parseArceRss, parseRecordPackage } from "@/lib/parse-ocds";
+import { displayPartyName, maskContactText } from "@/lib/pii";
+import { getMeta, listTenders } from "@/lib/queries";
+import { seedTenders } from "@/lib/seed";
+import { sourcingCall } from "@/lib/sourcing";
+import { formatDesvioBadge, median, spreadAssessment } from "@/lib/stats";
+import { extractClassifications, unspscFromNivel5 } from "@/lib/taxonomy";
+
+const bcpHtml = `
+<tfoot>
+  <tr>
+    <th style="text-align: center;">Cierre 17/12 </th>
+    <th style="text-align: center;">6.275,14 </th>
+    <th style="text-align: center;">6.280,92 </th>
+  </tr>
+</tfoot>`;
+
+describe("landed cost", () => {
+  test("applies freight, despacho, and IVA 10%", () => {
+    const result = landedCost({
+      unitFobUsd: 50,
+      quantity: 2,
+      freightUsd: 10,
+      insuranceRate: 0,
+      despachoRate: 0.1,
+      ivaRate: 0.1,
+      pygPerUsd: 6279,
+    });
+    expect(result).not.toBeNull();
+    if (!result) return;
+    expect(result.fobUsd).toBe(100);
+    expect(result.cifUsd).toBe(110);
+    expect(result.dutyUsd).toBeCloseTo(11);
+    expect(result.ivaUsd).toBeCloseTo(12.1);
+    expect(result.landedUsd).toBeCloseTo(133.1);
+    expect(result.landedPyg).toBeCloseTo(133.1 * 6279);
+    expect(result.unitLandedPyg).toBeCloseTo((133.1 * 6279) / 2);
+  });
+});
+
+describe("spread flags", () => {
+  test("uses neutral DESVÍO labels only", () => {
+    expect(spreadAssessment(130, 100).label).toBe("desvio_alto");
+    expect(spreadAssessment(150, 100).label).toBe("desvio_extremo");
+    expect(spreadAssessment(80, 100).label).toBe("bajo_mediana");
+    expect(spreadAssessment(110, 100).label).toBeNull();
+    expect(median([1, 2, 9])).toBe(2);
+    expect(formatDesvioBadge(29, 141, "dncp")).toBe("DESVÍO +29.0% vs MEDIANA DNCP 24m, n=141");
+    expect(formatDesvioBadge(29, 5, "seed")).toBe("DESVÍO +29.0% vs MEDIANA SEED, n=5");
+  });
+});
+
+describe("sourcing call", () => {
+  test("picks Brazil, local, or a manual bid", () => {
+    expect(
+      sourcingCall({ status: "open", brUnitLandedPyg: 80, localMedianPyg: 100, budgetUnitPyg: 120 }).call,
+    ).toBe("import_brazil");
+    expect(
+      sourcingCall({ status: "open", brUnitLandedPyg: 110, localMedianPyg: 90, budgetUnitPyg: 120 }).call,
+    ).toBe("buy_local");
+    expect(
+      sourcingCall({ status: "open", brUnitLandedPyg: 140, localMedianPyg: 150, budgetUnitPyg: 100 }).call,
+    ).toBe("bid_to_supply");
+  });
+});
+
+describe("taxonomy and PII", () => {
+  test("bridges Nivel 5 to UNSPSC", () => {
+    expect(unspscFromNivel5("80101507-036")).toBe("80101507");
+    const classes = extractClassifications({
+      classification: {
+        scheme: "catalogoNivel5DNCP",
+        id: "25101507-002",
+        description: "Camioneta",
+      },
+      additionalClassifications: [{ scheme: "UNSPSC", id: "25101507" }],
+    });
+    expect(classes.nivel5Id).toBe("25101507-002");
+    expect(classes.unspscId).toBe("25101507");
+  });
+
+  test("masks natural-person contact fields", () => {
+    expect(maskContactText("Juan Perez CI 1234567-8 juan@mail.com +595 981 123456")).toContain("[CI omitted]");
+    expect(maskContactText("Juan Perez CI 1234567-8 juan@mail.com +595 981 123456")).toContain("[email omitted]");
+    expect(maskContactText("Juan Perez CI 1234567-8 juan@mail.com +595 981 123456")).toContain("[phone omitted]");
+    expect(displayPartyName("Demo Farma S.A.")).toBe("Demo Farma S.A.");
+    expect(displayPartyName("Maria Lopez")).toMatch(/M· Lopez/);
+  });
+});
+
+describe("feeds", () => {
+  test("parses the BCP cierre mid", () => {
+    const quote = parseBcpFluctuante(bcpHtml, 2026);
+    expect(quote?.source).toBe("bcp");
+    expect(quote?.pygPerUsd).toBeCloseTo((6275.14 + 6280.92) / 2);
+    expect(quote?.asOf).toBe("17/12/2026");
+    expect(quote?.uyuPerUsd).toBeGreaterThan(0);
+  });
+
+  test("reads DNCP record fixtures with Nivel 5", () => {
+    const consultoria = JSON.parse(readFileSync(new URL("../data/fixtures/ocds-consultoria.json", import.meta.url), "utf8"));
+    const vehiculos = JSON.parse(readFileSync(new URL("../data/fixtures/ocds-vehiculos.json", import.meta.url), "utf8"));
+    const open = parseRecordPackage(consultoria, "snapshot");
+    const awarded = parseRecordPackage(vehiculos, "snapshot");
+    expect(open[0]?.status).toBe("open");
+    expect(open[0]?.budgetPyg).toBe(216800004);
+    expect(open[0]?.family).toBe("consultoria");
+    expect(open[0]?.nivel5Id).toBe("80101507-036");
+    expect(open[0]?.unspscId).toBe("80101507");
+    expect(awarded.some((row) => row.supplierName === "TOYOTOSHI SA" && row.unitAwardPyg === 495825000)).toBe(true);
+    expect(awarded.every((row) => row.status === "awarded")).toBe(true);
+    expect(awarded[0]?.nivel5Id).toBe("25101507-002");
+  });
+
+  test("parses ARCE RSS item links", () => {
+    const xml = `<?xml version="1.0"?><rss><channel>
+      <item><guid>adjudicacion-1393946</guid><link>http://www.comprasestatales.gub.uy/ocds/release/adjudicacion-1393946</link><category>award</category></item>
+    </channel></rss>`;
+    const items = parseArceRss(xml);
+    expect(items[0]?.releaseId).toBe("adjudicacion-1393946");
+    expect(items[0]?.link).toContain("https://www.comprasestatales.gub.uy/ocds/release/");
+  });
+});
+
+describe("cache", () => {
+  test("serves thousands of indexed rows", () => {
+    const seeded = seedTenders().filter((row) => row.role === "tender");
+    expect(seeded.length).toBe(2400);
+    const fx = defaultFx();
+    const page = listTenders(defaultListQuery(), fx);
+    expect(page.total).toBeGreaterThan(2400);
+    expect(page.rows.length).toBe(40);
+    expect(page.rows.every((row) => row.country === "PY")).toBe(true);
+    const meta = getMeta(fx);
+    expect(meta.counts.seed).toBeGreaterThan(2000);
+    expect(meta.counts.snapshot).toBeGreaterThan(0);
+    expect(meta.open).toBeGreaterThan(0);
+    expect(meta.awarded).toBeGreaterThan(0);
+  });
+});
