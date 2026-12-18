@@ -1,12 +1,12 @@
 "use client";
 
-export default function ErrorPage({ error, reset }: { error: Error; reset: () => void }) {
+export default function ErrorPage({ reset }: { error: Error; reset: () => void }) {
   return (
     <main className="crash">
       <h1>DNCP TERMINAL</h1>
-      <p>{error.message || "The tape failed to load."}</p>
+      <p>No se pudieron cargar los llamados.</p>
       <button type="button" onClick={reset}>
-        RETRY
+        REINTENTAR
       </button>
     </main>
   );

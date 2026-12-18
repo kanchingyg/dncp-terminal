@@ -32,7 +32,7 @@ function summarize(payload: unknown, version: number): PliegoSummary {
     version,
     template,
     clauses,
-    note: "Structured PBC JSON from DNCP documentos/download/pliego. Summary only; the full pliego is not stored.",
+    note: "Resumen del pliego electrónico de la DNCP. El pliego completo no se guarda.",
   };
 }
 
@@ -71,10 +71,10 @@ function writeCache(tenderKey: string, summary: PliegoSummary): void {
 
 export async function loadPliego(tenderKey: string | null, source: string): Promise<PliegoSummary> {
   if (!tenderKey || source === "seed" || source === "reference") {
-    return empty("skipped", "Seed and reference rows have no DNCP pliego.");
+    return empty("skipped", "Los datos SEED y REF no tienen pliego.");
   }
   if (!/^[A-Za-z0-9-]{8,80}$/.test(tenderKey)) {
-    return empty("skipped", "Tender key is not a DNCP pliego slug.");
+    return empty("skipped", "Este llamado no tiene pliego electrónico.");
   }
   const cached = readCache(tenderKey);
   if (cached && cached.status !== "rate_limited") return cached;
@@ -82,12 +82,12 @@ export async function loadPliego(tenderKey: string | null, source: string): Prom
     const result = await dncpFetch(`/documentos/download/pliego/${tenderKey}/${version}/json`);
     if (!result.ok) {
       if (result.rateLimited) {
-        const summary = empty("rate_limited", result.message);
+        const summary = empty("rate_limited", "Límite de consultas a la DNCP. Probá de nuevo en un minuto.");
         writeCache(tenderKey, summary);
         return summary;
       }
       if (result.status === 404) continue;
-      const summary = empty("error", result.message);
+      const summary = empty("error", "No se pudo leer el pliego en la DNCP.");
       writeCache(tenderKey, summary);
       return summary;
     }
@@ -95,7 +95,7 @@ export async function loadPliego(tenderKey: string | null, source: string): Prom
     writeCache(tenderKey, summary);
     return summary;
   }
-  const missing = empty("missing", "DNCP returned 404 for pliego JSON versions 2 and 1. Offer lines use the OCDS items.");
+  const missing = empty("missing", "La DNCP no publicó el pliego electrónico. Se usan los ítems OCDS.");
   writeCache(tenderKey, missing);
   return missing;
 }

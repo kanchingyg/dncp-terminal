@@ -17,11 +17,11 @@ export type SourcingDecision = {
 function titleFor(call: SourcingCall): string {
   switch (call) {
     case "import_brazil":
-      return "Import from Brazil";
+      return "Importar de Brasil";
     case "buy_local":
-      return "Buy Local";
+      return "Comprar local";
     case "bid_to_supply":
-      return "Bid to Supply";
+      return "Ofertar";
     default: {
       const exhaustive: never = call;
       return exhaustive;
@@ -35,7 +35,7 @@ export function sourcingCall(input: SourcingInput): SourcingDecision {
   const budget = input.budgetUnitPyg;
   let call: SourcingCall = "bid_to_supply";
   let reason =
-    "Gap between landed cost and the DNCP reference budget. The bid price stays manual.";
+    "Ni Brasil ni la mediana local quedan claramente por debajo del presupuesto de referencia. El precio de la oferta lo cargás vos.";
 
   const brBeatsLocal = br != null && local != null && br <= local * 0.97;
   const brUnderBudget = budget == null || (br != null && br < budget);
@@ -45,16 +45,16 @@ export function sourcingCall(input: SourcingInput): SourcingDecision {
   if (brBeatsLocal && brUnderBudget) {
     call = "import_brazil";
     reason =
-      "Brazil landed unit is under the local award median and under the DNCP reference unit budget.";
+      "El costo puesto desde Brasil está por debajo de la mediana local y del presupuesto unitario de referencia de la DNCP.";
   } else if (localBeatsBr && localUnderBudget) {
     call = "buy_local";
     reason =
-      "Local award median is at or below the Brazil landed unit and within the DNCP reference unit budget.";
+      "La mediana local es igual o menor al costo puesto desde Brasil y entra en el presupuesto unitario de referencia de la DNCP.";
   }
 
   const closed = input.status !== "open";
   if (closed) {
-    reason = `Award is closed. Reference call for a comparable buy: ${reason}`;
+    reason = `Este llamado ya cerró. Sirve como referencia para una compra similar. ${reason}`;
   }
 
   return { call, title: titleFor(call), reason, closed };

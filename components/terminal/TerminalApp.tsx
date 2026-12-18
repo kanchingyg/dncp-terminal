@@ -11,7 +11,7 @@ import { RailPreview, TapeView } from "@/components/terminal/TapeView";
 import { SupplierView } from "@/components/terminal/SupplierView";
 import { WatchView } from "@/components/terminal/WatchView";
 import { FAMILIES } from "@/lib/families";
-import { parseRate } from "@/lib/format";
+import { formatRate, fxSourceLabel, parseRate } from "@/lib/format";
 import { listQueryString } from "@/lib/list-query";
 import type {
   BenchmarkDto,
@@ -35,7 +35,7 @@ type Props = {
 };
 
 async function readJson<T>(response: Response): Promise<T> {
-  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  if (!response.ok) throw new Error(`La solicitud falló (${response.status})`);
   return (await response.json()) as T;
 }
 
@@ -44,7 +44,7 @@ const AsuncionClock = memo(function AsuncionClock() {
   useEffect(() => {
     const tick = () => {
       setClock(
-        new Intl.DateTimeFormat("en-GB", {
+        new Intl.DateTimeFormat("es-PY", {
           hour: "2-digit",
           minute: "2-digit",
           second: "2-digit",
@@ -68,7 +68,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
   const [total, setTotal] = useState(initial.total);
   const [meta, setMeta] = useState(initialMeta);
   const [fx, setFx] = useState<FxQuote>(initialMeta.fx);
-  const [fxDraft, setFxDraft] = useState(String(initialMeta.fx.pygPerUsd));
+  const [fxDraft, setFxDraft] = useState(formatRate(initialMeta.fx.pygPerUsd));
   const [selected, setSelected] = useState<string | null>(initial.rows[0]?.id ?? null);
   const [detail, setDetail] = useState<TenderDetail | null>(null);
   const [drawer, setDrawer] = useState(false);
@@ -116,7 +116,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        setError(reason instanceof Error ? reason.message : "Tape request failed");
+        setError(reason instanceof Error ? reason.message : "No se pudieron cargar los llamados");
       });
     return () => controller.abort();
   }, [query, fx.pygPerUsd]);
@@ -138,7 +138,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        setError(reason instanceof Error ? reason.message : "Record request failed");
+        setError(reason instanceof Error ? reason.message : "No se pudo cargar el registro");
       });
     return () => controller.abort();
   }, [selected, fx.pygPerUsd, fx.source]);
@@ -152,7 +152,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
       .then(setSuppliers)
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        setError(reason instanceof Error ? reason.message : "Supplier request failed");
+        setError(reason instanceof Error ? reason.message : "No se pudieron cargar los proveedores");
       });
     return () => controller.abort();
   }, [panel, query.q, supplierPage, fx.pygPerUsd]);
@@ -176,7 +176,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        setError(reason instanceof Error ? reason.message : "Market request failed");
+        setError(reason instanceof Error ? reason.message : "No se pudieron cargar las medianas");
       });
     return () => controller.abort();
   }, [panel, marketFamily, fx.pygPerUsd]);
@@ -218,7 +218,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
     const next = await readJson<MetaDto>(await fetch("/api/meta"));
     setMeta(next);
     setFx(next.fx);
-    setFxDraft(String(next.fx.pygPerUsd));
+    setFxDraft(formatRate(next.fx.pygPerUsd));
   }
 
   async function syncNow() {
@@ -230,7 +230,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
       setQuery((current) => ({ ...current }));
       await refreshMeta();
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "Sync failed");
+      setError(reason instanceof Error ? reason.message : "No se pudo sincronizar");
     } finally {
       setSyncing(false);
     }
@@ -240,7 +240,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
     const value = parseRate(fxDraft);
     if (value === fx.pygPerUsd) return;
     if (value == null || value < 1000 || value > 20000) {
-      setFxDraft(String(fx.pygPerUsd));
+      setFxDraft(formatRate(fx.pygPerUsd));
       setError("Gs/USD debe estar entre 1.000 y 20.000");
       return;
     }
@@ -253,10 +253,10 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
         }),
       );
       setFx(next);
-      setFxDraft(String(next.pygPerUsd));
+      setFxDraft(formatRate(next.pygPerUsd));
       setError("");
     } catch (reason: unknown) {
-      setError(reason instanceof Error ? reason.message : "FX update failed");
+      setError(reason instanceof Error ? reason.message : "No se pudo cambiar la cotización");
     }
   }
 
@@ -292,9 +292,9 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
           .then((response) => readJson<FxQuote>(response))
           .then((next) => {
             setFx(next);
-            setFxDraft(String(next.pygPerUsd));
+            setFxDraft(formatRate(next.pygPerUsd));
           })
-          .catch(() => setError("FX reset failed"));
+          .catch(() => setError("No se pudo quitar la cotización manual"));
         break;
       default: {
         const exhaustive: never = id;
@@ -307,25 +307,25 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
     rows.find((row) => row.id === selected) ?? (detail?.tender.id === selected ? detail.tender : null);
 
   const placeholder =
-    panel === "suppliers" ? "Search suppliers" : panel === "spreads" ? "Filter families" : "Search title, buyer, OCID";
+    panel === "suppliers" ? "Buscar proveedor" : panel === "spreads" ? "Filtrar familias" : "Título, convocante u OCID";
 
   return (
     <main className="app">
       <Tabs value={panel} onValueChange={(next) => { if (next && isPanel(next)) setPanel(next); }}>
         <header className="top">
           <h1 className="wordmark">DNCP <span>TERMINAL</span></h1>
-          <TabsList aria-label="Panels" className="station-tabs">
-            <TabsTab value="tape">TAPE</TabsTab>
-            <TabsTab value="spreads">SPREADS</TabsTab>
-            <TabsTab value="cross">CROSS</TabsTab>
-            <TabsTab value="suppliers">SUPPLIERS</TabsTab>
-            <TabsTab value="watch">WATCH</TabsTab>
+          <TabsList aria-label="Paneles" className="station-tabs">
+            <TabsTab value="tape">LLAMADOS</TabsTab>
+            <TabsTab value="spreads">MEDIANAS</TabsTab>
+            <TabsTab value="cross">MERCOSUR</TabsTab>
+            <TabsTab value="suppliers">PROVEEDORES</TabsTab>
+            <TabsTab value="watch">SEGUIR</TabsTab>
           </TabsList>
           <div className="top-spacer" />
           <label className="fx-box">
             <span className="fx-label">Gs/USD</span>
             <input
-              aria-label="Guaranies per USD"
+              aria-label="Guaraníes por dólar"
               inputMode="decimal"
               value={fxDraft}
               onChange={(event) => setFxDraft(event.target.value)}
@@ -334,47 +334,47 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
                 if (event.key === "Enter") void commitFx();
               }}
             />
-            <span>{fx.source.toUpperCase()}</span>
+            <span>{fxSourceLabel(fx.source)}</span>
           </label>
           <AsuncionClock />
           <button type="button" onClick={() => void syncNow()} disabled={syncing} aria-busy={syncing}>
-            {syncing ? "SYNC…" : "SYNC"}
+            {syncing ? "SINC…" : "SINC"}
           </button>
           <button type="button" onClick={() => setPalette(true)}>
             CMD
           </button>
         </header>
         <div className="command-line">
-          <Toolbar aria-label="Filters" className="filters">
+          <Toolbar aria-label="Filtros" className="filters">
             <ToolbarInput
               id="tape-search"
-              aria-label="Search"
+              aria-label="Buscar"
               placeholder={placeholder}
               value={q}
               onChange={(event) => setQ(event.target.value)}
             />
             <ToolbarButton aria-pressed={query.status === "all"} onClick={() => setQuery({ ...query, status: "all", page: 1 })}>
-              ALL
+              TODAS
             </ToolbarButton>
             <ToolbarButton aria-pressed={query.status === "open"} onClick={() => setQuery({ ...query, status: "open", page: 1 })}>
-              OPEN
+              ABIERTAS
             </ToolbarButton>
             <ToolbarButton aria-pressed={query.status === "awarded"} onClick={() => setQuery({ ...query, status: "awarded", page: 1 })}>
-              AWARDED
+              ADJUDICADAS
             </ToolbarButton>
           </Toolbar>
           <select
-            aria-label="Family"
+            aria-label="Familia"
             value={query.family}
             onChange={(event) => setQuery({ ...query, family: event.target.value, page: 1 })}
           >
-            <option value="all">All families</option>
+            <option value="all">Todas las familias</option>
             {FAMILIES.map((family) => (
               <option key={family.id} value={family.id}>{family.label}</option>
             ))}
           </select>
           <select
-            aria-label="Source"
+            aria-label="Fuente"
             value={query.source}
             onChange={(event) => {
               const source = event.target.value;
@@ -383,14 +383,14 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
               }
             }}
           >
-            <option value="all">All sources</option>
-            <option value="live">Live</option>
-            <option value="snapshot">Snapshot</option>
-            <option value="seed">Seed</option>
-            <option value="reference">Reference</option>
+            <option value="all">Todas las fuentes</option>
+            <option value="live">LIVE · en vivo</option>
+            <option value="snapshot">SNAP · captura</option>
+            <option value="seed">SEED · sintético</option>
+            <option value="reference">REF · referencia</option>
           </select>
           <select
-            aria-label="Country"
+            aria-label="País"
             value={query.country}
             onChange={(event) => {
               const country = event.target.value;
@@ -402,14 +402,14 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
             }}
           >
             <option value="PY">PY</option>
-            <option value="all">All</option>
+            <option value="all">Todos</option>
             <option value="BR">BR</option>
             <option value="CL">CL</option>
             <option value="UY">UY</option>
             <option value="AR">AR</option>
           </select>
           <select
-            aria-label="Sort"
+            aria-label="Orden"
             value={`${query.sort}:${query.dir}`}
             onChange={(event) => {
               const [sort, dir] = event.target.value.split(":");
@@ -421,13 +421,13 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
               }
             }}
           >
-            <option value="published:desc">Published</option>
-            <option value="deadline:asc">Deadline</option>
-            <option value="budget:desc">Budget</option>
-            <option value="award:desc">Award</option>
-            <option value="spread:desc">Spread</option>
+            <option value="published:desc">Publicación</option>
+            <option value="deadline:asc">Cierre</option>
+            <option value="budget:desc">Presupuesto</option>
+            <option value="award:desc">Adjudicado</option>
+            <option value="spread:desc">Desvío</option>
           </select>
-          <span className="count">{total.toLocaleString("en-US")}</span>
+          <span className="count">{total.toLocaleString("es-PY")}</span>
         </div>
         {error ? <p className="err" style={{ padding: "2px 8px" }}>{error}</p> : null}
         <div className="workspace">
@@ -499,7 +499,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
         <div className="ticker-track">
           <span>
             SEED {meta.counts.seed} · SNAP {meta.counts.snapshot} · LIVE {meta.counts.live} · REF {meta.counts.reference}
-            {" · "}FX {fx.source.toUpperCase()} {fx.pygPerUsd.toLocaleString("en-US")}
+            {" · "}Gs/USD {fxSourceLabel(fx.source)} {formatRate(fx.pygPerUsd)}
             {" · "}{fx.note}
           </span>
           {meta.ticker.map((item, index) => (
@@ -508,7 +508,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
             </span>
           ))}
           <span className="legend">
-            / SEARCH · ⌘K CMD · 1-5 PANELS · J/K ROW · ENTER OFFER · DNCP data CC-BY 4.0 · Ley 7021/2022 · Ley 7593/2025 PII mask
+            / BUSCAR · CTRL+K CMD · 1-5 PANELES · J/K FILA · ENTER OFERTA · Datos DNCP CC-BY 4.0 · Ley 7021/2022 · Datos personales ocultos, Ley 7593/2025
           </span>
         </div>
       </footer>

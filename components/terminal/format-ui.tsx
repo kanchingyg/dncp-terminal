@@ -13,7 +13,7 @@ export function SourceTag({ source }: { source: SourceKind }) {
 }
 
 export function StatusTag({ status }: { status: TenderStatus }) {
-  const label = status === "open" ? "OPEN" : status === "awarded" ? "AWARDED" : "CLOSED";
+  const label = status === "open" ? "ABIERTA" : status === "awarded" ? "ADJUDICADA" : "CERRADA";
   return <span className={`tag tag-${status}`}>{label}</span>;
 }
 
@@ -64,7 +64,7 @@ export function StatFlags({ row, withLinks = true }: { row: TenderDto; withLinks
         recordUrl={withLinks ? row.recordUrl : null}
       />
       {unico ? (
-        <span className="tag tag-below" title="Conteo de oferentes en el release OCDS. Hecho descriptivo, no una imputación.">
+        <span className="tag tag-below" title="Cantidad de oferentes según el registro OCDS. Dato descriptivo.">
           {unico}
         </span>
       ) : null}
