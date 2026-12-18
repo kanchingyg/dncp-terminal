@@ -120,19 +120,20 @@ export const FAMILIES: readonly FamilyDef[] = [
   },
 ];
 
+/** Spanish and Portuguese stems. Short ones need a word start: "ración" is inside "reparación", "obra" inside "cobranza". */
 const RULES: ReadonlyArray<{ family: FamilyId; test: RegExp }> = [
-  { family: "vehiculos", test: /veh[ií]cul/i },
+  { family: "vehiculos", test: /veh[ií]cul|ve[ií]cul/i },
   { family: "medicamentos", test: /medicament|farmac/i },
-  { family: "insumos-medicos", test: /insumo m[eé]d|hospital|quir[uú]rg/i },
-  { family: "limpieza", test: /limpieza|residuo/i },
+  { family: "insumos-medicos", test: /insumos? m[eé]d|hospital|quir[uú]rg/i },
+  { family: "limpieza", test: /limpi?eza|residuo/i },
   { family: "informatica", test: /inform[aá]t|comput|software|licencia/i },
-  { family: "alimentos", test: /aliment|v[ií]vere|raci[oó]n/i },
+  { family: "alimentos", test: /aliment|v[ií]vere|(?<!\p{L})raci[oó]n/iu },
   { family: "combustibles", test: /combust|diesel|nafta|carbur/i },
   { family: "consultoria", test: /consultor/i },
   { family: "seguridad", test: /seguridad|vigilanc/i },
   { family: "mobiliario", test: /mobili/i },
-  { family: "electrico", test: /el[eé]ctr/i },
-  { family: "obras", test: /obra|construc|asfalt|ingenier|vial/i },
+  { family: "electrico", test: /el[eé]c?tric/i },
+  { family: "obras", test: /(?<!\p{L})(?<!mano de )(?<!mão de )obra|construc|asfalt|ingenier|(?<!\p{L})vial/iu },
 ];
 
 function familyById(id: string): FamilyDef | null {
