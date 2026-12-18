@@ -54,9 +54,14 @@ function lineFrom(value: unknown): LineItem | null {
   };
 }
 
-function mapStatus(details: string, ocdsStatus: string, hasAwardValue: boolean): TenderStatus {
+/**
+ * `awardActive`: the award row's own OCDS status is "active". DNCP leaves the tender's
+ * statusDetails at "En Convocatoria (Abierta)" after its awards are confirmed.
+ */
+function mapStatus(details: string, ocdsStatus: string, hasAwardValue: boolean, awardActive = false): TenderStatus {
   const text = `${details} ${ocdsStatus}`.toLowerCase();
   if (text.includes("cancel") || text.includes("desiert") || text.includes("anulad")) return "closed";
+  if (awardActive) return "awarded";
   if (text.includes("adjudic") || text.includes("complete") || text.includes("award")) return "awarded";
   if (text.includes("abierta") || text.includes("convocatoria") || text.includes("active") || text.includes("tender")) {
     return "open";
@@ -107,6 +112,8 @@ export function bidderCountFromRelease(
   if (names.size > 0) return names.size;
   return null;
 }
+
+export const MAX_AWARD_ROWS = 50;
 
 function rowsFromCompiled(compiled: Record<string, unknown>, source: SourceKind): TenderInsert[] {
   const ocid = asString(compiled.ocid);
@@ -187,7 +194,9 @@ function rowsFromCompiled(compiled: Record<string, unknown>, source: SourceKind)
     ];
   }
 
-  return awards.map((award) => {
+  // Framework processes can carry thousands of awards (one per item); keep the first
+  // MAX_AWARD_ROWS so one process cannot crowd the cache or its family median.
+  return awards.slice(0, MAX_AWARD_ROWS).map((award) => {
     const awardId = asString(award.id) ?? "award";
     const suppliers = asArray(award.suppliers).map(asRecord).filter((row): row is Record<string, unknown> => row != null);
     const supplier = suppliers[0] ?? null;
@@ -206,7 +215,7 @@ function rowsFromCompiled(compiled: Record<string, unknown>, source: SourceKind)
     return {
       ...base,
       id: `${ocid}::${awardId}`,
-      status: mapStatus(statusDetails, ocdsStatus, awardPyg != null),
+      status: mapStatus(statusDetails, ocdsStatus, awardPyg != null, asString(award.status) === "active"),
       statusDetails,
       awardPyg,
       awardDate: asString(award.date),
@@ -257,7 +266,9 @@ export function parsePncpPage(payload: unknown, capturedAt: string): TenderInser
     const org = asRecord(row.orgaoEntidade);
     const buyer = asString(org?.razaoSocial) ?? "Órgão";
     const family = classifyFamily("", title);
-    const estimated = asNumber(row.valorTotalEstimado);
+    // 0 means the estimate was not disclosed (sigiloso / não informado), not a free purchase.
+    const estimatedRaw = asNumber(row.valorTotalEstimado);
+    const estimated = estimatedRaw != null && estimatedRaw > 0 ? estimatedRaw : null;
     const homologated = asNumber(row.valorTotalHomologado);
     const situation = asString(row.situacaoCompraNome) ?? "";
     const awarded = /homolog/i.test(situation);
@@ -372,9 +383,19 @@ export function parseArceRelease(payload: unknown, source: SourceKind = "live"):
     const tender = asRecord(release.tender) ?? {};
     const buyerRec = asRecord(release.buyer);
     const buyer = asString(buyerRec?.name) ?? "Organismo";
-    const title = asString(tender.title) ?? asString(release.id) ?? ocid;
-    const family = classifyFamily(asString(tender.mainProcurementCategory) ?? "", title);
     const awards = asArray(release.awards).map(asRecord).filter((row): row is Record<string, unknown> => row != null);
+    // Clarifications and amendments ("aclar_llamado-…", tag tenderUpdate) carry no title or
+    // awards; as rows they would replace the real tender, which shares their id.
+    if (!asString(tender.title) && awards.length === 0) continue;
+    const title = asString(tender.title) ?? asString(release.id) ?? ocid;
+    // ARCE titles are generic ("Licitación Abreviada 27590/2027"): classify on what is bought.
+    const itemText = asArray(tender.items)
+      .map((item) => asString(asRecord(item)?.description) ?? "")
+      .join(" ");
+    const family = classifyFamily(
+      `${asString(tender.mainProcurementCategory) ?? ""} ${asString(tender.description) ?? ""} ${itemText}`,
+      title,
+    );
     const period = asRecord(tender.tenderPeriod);
     const publishedAt = asString(tender.datePublished) ?? asString(release.date);
     const deadline = period ? asString(period.endDate) : null;
