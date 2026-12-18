@@ -1,7 +1,7 @@
 /** Paraguay Ley Nº 7593/2025: omit natural-person contact identifiers; legal entities stay visible. */
 
 const LEGAL_HINT =
-  /\b(s\.?\s*a\.?|s\.?\s*r\.?\s*l\.?|e\.?\s*a\.?\s*s\.?|ltda\.?|limitada|sociedad|empresa|cooperativa|fundaci[oó]n|municipalidad|ministerio|instituto|hospital|universidad|cnpj|s\.a\.s\.)\b/i;
+  /\b(s\.?\s*a\.?|s\.?\s*r\.?\s*l\.?|e\.?\s*a\.?\s*s\.?|ltda\.?|ltd\.?|limitada|sociedad|empresa|cooperativa|fundaci[oó]n|municipalidad|ministerio|instituto|hospital|universidad|cnpj|s\.a\.s\.)\b/i;
 
 const EMAIL_RE = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
 const PHONE_RE = /(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)\d{3,4}[\s.-]?\d{3,4}/g;
@@ -14,6 +14,7 @@ const PY_PERSON_RUC_RE = /\bPY-RUC-(\d{6,7})-(\d)\b/gi;
 const CORPORATE_RUC_HOLD_RE = /\bRUC\s+(?:\d{8}|\d{2}\.\d{3}\.\d{3})(?:[-–]\d)?\b/gi;
 const BARE_CORPORATE_RUC_RE = /\b\d{8}[-–]\d\b/g;
 const BARE_CORPORATE_DOTTED_RE = /\b\d{2}\.\d{3}\.\d{3}[-–]\d\b/g;
+const CNPJ_RE = /\bCNPJ\s+\d{14}\b/gi;
 const PERSONAL_RUC_RE = /\bRUC\s+\d{6,7}(?:[-–]\d)?\b/gi;
 const BARE_PERSONAL_ID_RE = /^(?:\d{1,2}\.?\d{3}\.?\d{3}|\d{6,8})[-–]\d$/;
 
@@ -38,6 +39,7 @@ export function maskContactText(value: string | null | undefined): string | null
     return token;
   };
   out = out.replace(CORPORATE_RUC_HOLD_RE, hold);
+  out = out.replace(CNPJ_RE, hold);
   out = out.replace(EMAIL_RE, "[email omitted]");
   out = out.replace(CI_LABELED_RE, "[CI omitted]");
   out = out.replace(BARE_CORPORATE_RUC_RE, hold);
@@ -87,6 +89,12 @@ function stripNameNoise(value: string): string {
     .replace(/[.,;:]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** Uruguayan sole traders have a RUT too, so keep the id only when the name is a legal entity. */
+export function maskUyRut(id: string | null | undefined, name: string | null | undefined): string | null {
+  if (!id?.trim()) return null;
+  return looksLikeLegalEntity(name) ? maskSupplierId(id) : "[RUT omitted]";
 }
 
 /** Company tax ID for display: PY RUCs of legal entities start with 80; CNPJ has 14 digits. */
