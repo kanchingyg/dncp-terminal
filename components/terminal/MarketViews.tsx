@@ -62,7 +62,8 @@ export function SpreadsView({
           {filtered.map((row) => (
             <tr key={row.family} aria-selected={active?.family === row.family}>
               <td>
-                <button type="button" onClick={() => onFamily(row.family)}>{row.label}</button>
+                <button type="button" onClick={() => onFamily(row.family)}>{row.label}</button>{" "}
+                <span className={row.medianSource === "seed" ? "tag tag-seed" : "tag"}>{row.medianSource === "seed" ? "SEED" : "DNCP"}</span>
               </td>
               <td className="num">{row.n}</td>
               <td className="num">{formatCompact(row.medianPyg)}</td>
@@ -87,7 +88,7 @@ export function SpreadsView({
       <TrendChart points={series} countries={countries} />
       {active ? (
         <p className="note">
-          {active.label}: median {formatCompact(active.medianPyg)} across {active.n} awarded unit prices.
+          {active.label}: median {formatCompact(active.medianPyg)} across {active.n} awarded unit prices ({active.medianSource === "seed" ? "SEED, synthetic" : "DNCP, 24m"}).
         </p>
       ) : (
         <p className="note">No family matches that text.</p>
