@@ -120,7 +120,7 @@ export function CrossView({
         <label>
           <span className="sub">Familia </span>
           <select aria-label="Familia de referencia" value={family} onChange={(event) => onFamily(event.target.value)}>
-            {FAMILIES.filter((item) => item.usd).map((item) => (
+            {FAMILIES.map((item) => (
               <option key={item.id} value={item.id}>{item.label}</option>
             ))}
           </select>
