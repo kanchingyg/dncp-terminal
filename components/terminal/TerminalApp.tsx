@@ -309,6 +309,11 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
   const placeholder =
     panel === "suppliers" ? "Buscar proveedor" : panel === "spreads" ? "Filtrar familias" : "Título, convocante u OCID";
 
+  // Each control shows only on the panels it changes.
+  const onTape = panel === "tape";
+  const usesSearch = onTape || panel === "spreads" || panel === "suppliers";
+  const usesFamily = onTape || panel === "spreads"; // Mercosur has its own family picker
+
   return (
     <main className="app">
       <Tabs value={panel} onValueChange={(next) => { if (next && isPanel(next)) setPanel(next); }}>
@@ -344,8 +349,11 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
             CMD
           </button>
         </header>
+        {usesSearch || usesFamily ? (
         <div className="command-line">
+          {usesSearch || onTape ? (
           <Toolbar aria-label="Filtros" className="filters">
+            {usesSearch ? (
             <ToolbarInput
               id="tape-search"
               aria-label="Buscar"
@@ -353,6 +361,9 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
               value={q}
               onChange={(event) => setQ(event.target.value)}
             />
+            ) : null}
+            {onTape ? (
+            <>
             <ToolbarButton aria-pressed={query.status === "all"} onClick={() => setQuery({ ...query, status: "all", page: 1 })}>
               TODAS
             </ToolbarButton>
@@ -362,7 +373,11 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
             <ToolbarButton aria-pressed={query.status === "awarded"} onClick={() => setQuery({ ...query, status: "awarded", page: 1 })}>
               ADJUDICADAS
             </ToolbarButton>
+            </>
+            ) : null}
           </Toolbar>
+          ) : null}
+          {usesFamily ? (
           <select
             aria-label="Familia"
             value={query.family}
@@ -373,6 +388,9 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
               <option key={family.id} value={family.id}>{family.label}</option>
             ))}
           </select>
+          ) : null}
+          {onTape ? (
+          <>
           <select
             aria-label="Fuente"
             value={query.source}
@@ -428,7 +446,10 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
             <option value="spread:desc">Desvío</option>
           </select>
           <span className="count num">{total.toLocaleString("es-PY")} {total === 1 ? "resultado" : "resultados"}</span>
+          </>
+          ) : null}
         </div>
+        ) : null}
         {error ? <p className="err" style={{ padding: "2px 8px" }}>{error}</p> : null}
         <div className="workspace">
           <div className="main-pane">
