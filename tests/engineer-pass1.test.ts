@@ -87,6 +87,15 @@ describe("Engineer Pass 1 · BRL/UYU unit budget + PNCP currency", () => {
   });
 });
 
+describe("foreign lots without a quantity", () => {
+  test("have no unit price and no DESVÍO", () => {
+    upsertTenders([openBrlRow({ id: "pncp-no-qty", title: "Lote sin cantidad", quantity: null, nativeBudget: 9_000_000 })], "replace");
+    const row = listTenders({ ...defaultListQuery(), country: "BR", q: "Lote sin cantidad" }, defaultFx()).rows[0];
+    expect(row?.budgetPyg).toBeGreaterThan(0);
+    expect([row?.unitBudgetPyg, row?.spreadPct]).toEqual([null, null]);
+  });
+});
+
 describe("Engineer Pass 1 · memory prune", () => {
   test("pruneMemoryCache caps sync_log, live tenders, and pliego", () => {
     const db = getDb();

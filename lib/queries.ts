@@ -128,18 +128,21 @@ function fxSortParams(fx: FxQuote): number[] {
   ];
 }
 
-/** Unit price in PYG for BRL/UYU lots (÷ qty when present), else stored unit columns. */
+/** Compras.gov.br rows without a quantity store the unit price itself; elsewhere a lot total is not a unit price. */
+const UNIT_PRICE_PLATFORM = "Compras.gov.br";
+
+/** Unit price in PYG for BRL/UYU lots (÷ qty, NULL when unknown), else stored unit columns. */
 const UNIT_COMPARE_SQL = `CASE
       WHEN t.native_currency IN ('BRL', 'UYU')
         AND t.status = 'awarded'
         AND t.native_award IS NOT NULL
       THEN (
-        CASE WHEN t.quantity IS NOT NULL AND t.quantity > 0 THEN t.native_award / t.quantity ELSE t.native_award END
+        CASE WHEN t.quantity IS NOT NULL AND t.quantity > 0 THEN t.native_award / t.quantity WHEN t.platform = '${UNIT_PRICE_PLATFORM}' THEN t.native_award END
       ) / (CASE WHEN t.native_currency = 'BRL' THEN ? ELSE ? END) * ?
       WHEN t.native_currency IN ('BRL', 'UYU')
         AND t.native_budget IS NOT NULL
       THEN (
-        CASE WHEN t.quantity IS NOT NULL AND t.quantity > 0 THEN t.native_budget / t.quantity ELSE t.native_budget END
+        CASE WHEN t.quantity IS NOT NULL AND t.quantity > 0 THEN t.native_budget / t.quantity END
       ) / (CASE WHEN t.native_currency = 'BRL' THEN ? ELSE ? END) * ?
       ELSE COALESCE(t.unit_award_pyg, t.unit_budget_pyg)
     END`;
@@ -158,7 +161,11 @@ function toDto(row: SqlRow, fx: FxQuote): TenderDto {
         : (num(row, "native_budget") ?? num(row, "native_award"));
     const qty = num(row, "quantity");
     const unitNative =
-      nativeLot != null && qty != null && qty > 0 ? nativeLot / qty : nativeLot;
+      nativeLot != null && qty != null && qty > 0
+        ? nativeLot / qty
+        : str(row, "platform") === UNIT_PRICE_PLATFORM
+          ? nativeLot
+          : null;
     const converted = effectivePyg(unitNative, null, currency, fx);
     if (converted != null) {
       if (status === "awarded") unitAwardPyg = converted;
