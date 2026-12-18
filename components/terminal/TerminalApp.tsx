@@ -120,10 +120,11 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
     return () => controller.abort();
   }, [query, fx.pygPerUsd]);
 
+  // The drawer can hold a tender that is not on this tape page (opened from WATCH).
   useEffect(() => {
-    if (selected && rows.some((row) => row.id === selected)) return;
-    setSelected(rows[0]?.id ?? null);
-  }, [rows, selected]);
+    if (drawer) return;
+    setSelected((current) => (rows.some((row) => row.id === current) ? current : (rows[0]?.id ?? null)));
+  }, [rows, drawer]);
 
   useEffect(() => {
     if (!selected) return;
@@ -504,7 +505,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
           </span>
         </div>
       </footer>
-      <OfferDrawer open={drawer} onOpenChange={setDrawer} detail={detail} fx={fx} />
+      <OfferDrawer open={drawer} onOpenChange={setDrawer} detail={detail?.tender.id === selected ? detail : null} error={error} fx={fx} />
       <CommandPalette open={palette} onOpenChange={setPalette} onRun={runCommand} />
     </main>
   );
