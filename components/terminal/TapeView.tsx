@@ -115,7 +115,7 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
                 {formatCompact(row.awardPyg ?? row.budgetPyg)}
                 <span className="sub"> {row.awardPyg != null ? "adjudicado" : "presupuesto"}</span>
               </span>
-              <DesvioCell row={row} />
+              <div className="rail-desvio"><DesvioCell row={row} /></div>
             </span>
           </button>
         ))}
@@ -163,10 +163,10 @@ export function RailPreview({
         <StatusTag status={row.status} /> <SourceTag source={row.source} /> <span className="tag">{row.platform}</span>
       </div>
       <div className="kv"><span>Presupuesto</span><b>{formatCompact(row.budgetPyg)} · {formatUsd(row.budgetUsd)}</b></div>
-      <div className="kv"><span>Adjudicado</span><b>{row.awardPyg != null ? `${formatCompact(row.awardPyg)} · ${formatUsd(row.awardUsd)}` : "—"}</b></div>
-      <div className="kv"><span>Presupuesto unitario</span><b>{formatCompact(row.unitBudgetPyg)}</b></div>
-      <div className="kv"><span>Adjudicado unitario</span><b>{formatCompact(row.unitAwardPyg)}</b></div>
-      <div className="kv"><span>Proveedor</span><b className="clip">{row.supplierName ?? "—"}</b></div>
+      {row.awardPyg != null ? <div className="kv"><span>Adjudicado</span><b>{formatCompact(row.awardPyg)} · {formatUsd(row.awardUsd)}</b></div> : null}
+      {row.unitBudgetPyg != null ? <div className="kv"><span>Presupuesto unitario</span><b>{formatCompact(row.unitBudgetPyg)}</b></div> : null}
+      {row.unitAwardPyg != null ? <div className="kv"><span>Adjudicado unitario</span><b>{formatCompact(row.unitAwardPyg)}</b></div> : null}
+      {row.supplierName ? <div className="kv"><span>Proveedor</span><b className="clip">{row.supplierName}</b></div> : null}
       {companyRuc(row.supplierId) ? <div className="kv"><span>Identificación</span><b>{companyRuc(row.supplierId)}</b></div> : null}
       <div className="section-label">VS. MEDIANA</div>
       <DesvioCell row={row} />

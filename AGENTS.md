@@ -48,6 +48,9 @@ bun run start -- -p 3210 -H 127.0.0.1
 - Dense 1px borders, `tabular-nums`, single-line toolbars; ≤800px = card list + bottom dock.
 - Badges: LIVE / SNAP / SEED / REF. Statistical flags only — see `ETHOS.md`.
 
+## UI components
+Filters use `@ui-sdk/react` Select (via `components/terminal/Pick.tsx`) and SegmentedControl, styled flat in `globals.css` (`.pick-*`, `[data-slot=segmented-control*]`). No native `<select>`.
+
 ## Before ui-sdk work
 Read `node_modules/@ui-sdk/react/docs/llms.txt`. For a new component, also search `docs/core.md` and read `rendering.md`.
 

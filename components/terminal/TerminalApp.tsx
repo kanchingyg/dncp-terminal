@@ -2,7 +2,9 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { Toolbar, ToolbarButton, ToolbarInput } from "@ui-sdk/react/toolbar";
+import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
+import { Toolbar, ToolbarInput } from "@ui-sdk/react/toolbar";
+import { Pick } from "@/components/terminal/Pick";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { CommandPalette, type CommandId } from "@/components/terminal/CommandPalette";
 import { CrossView, SpreadsView } from "@/components/terminal/MarketViews";
@@ -59,6 +61,29 @@ const AsuncionClock = memo(function AsuncionClock() {
   }, []);
   return <span className="clock">{clock || "—"}</span>;
 });
+
+const SOURCE_OPTIONS = [
+  { value: "all", label: "Todas las fuentes" },
+  { value: "live", label: "LIVE · en vivo" },
+  { value: "snapshot", label: "SNAP · captura" },
+  { value: "seed", label: "SEED · sintético" },
+  { value: "reference", label: "REF · referencia" },
+] as const;
+const COUNTRY_OPTIONS = [
+  { value: "PY", label: "PY" },
+  { value: "all", label: "Todos" },
+  { value: "BR", label: "BR" },
+  { value: "CL", label: "CL" },
+  { value: "UY", label: "UY" },
+  { value: "AR", label: "AR" },
+] as const;
+const SORT_OPTIONS = [
+  { value: "published:desc", label: "Publicación" },
+  { value: "deadline:asc", label: "Cierre" },
+  { value: "budget:desc", label: "Presupuesto" },
+  { value: "award:desc", label: "Adjudicado" },
+  { value: "spread:desc", label: "Desvío" },
+] as const;
 
 export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
   const [panel, setPanel] = useState<PanelId>("tape");
@@ -364,73 +389,54 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
             ) : null}
             {onTape ? (
             <>
-            <ToolbarButton aria-pressed={query.status === "all"} onClick={() => setQuery({ ...query, status: "all", page: 1 })}>
-              TODAS
-            </ToolbarButton>
-            <ToolbarButton aria-pressed={query.status === "open"} onClick={() => setQuery({ ...query, status: "open", page: 1 })}>
-              ABIERTAS
-            </ToolbarButton>
-            <ToolbarButton aria-pressed={query.status === "awarded"} onClick={() => setQuery({ ...query, status: "awarded", page: 1 })}>
-              ADJUDICADAS
-            </ToolbarButton>
+            <SegmentedControl
+              aria-label="Estado"
+              value={query.status}
+              onValueChange={(status) => {
+                if (status === "all" || status === "open" || status === "awarded") setQuery({ ...query, status, page: 1 });
+              }}
+            >
+              <SegmentedControlIndicator />
+              <SegmentedControlItem value="all">TODAS</SegmentedControlItem>
+              <SegmentedControlItem value="open">ABIERTAS</SegmentedControlItem>
+              <SegmentedControlItem value="awarded">ADJUDICADAS</SegmentedControlItem>
+            </SegmentedControl>
             </>
             ) : null}
           </Toolbar>
           ) : null}
           {usesFamily ? (
-          <select
-            aria-label="Familia"
+          <Pick
+            label="Familia"
             value={query.family}
-            onChange={(event) => setQuery({ ...query, family: event.target.value, page: 1 })}
-          >
-            <option value="all">Todas las familias</option>
-            {FAMILIES.map((family) => (
-              <option key={family.id} value={family.id}>{family.label}</option>
-            ))}
-          </select>
+            options={[{ value: "all", label: "Todas las familias" }, ...FAMILIES.map((f) => ({ value: f.id, label: f.label }))]}
+            onChange={(family) => setQuery({ ...query, family, page: 1 })}
+          />
           ) : null}
           {onTape ? (
           <>
-          <select
-            aria-label="Fuente"
+          <Pick
+            label="Fuente"
             value={query.source}
-            onChange={(event) => {
-              const source = event.target.value;
+            options={SOURCE_OPTIONS}
+            onChange={(source) => {
               if (source === "all" || source === "live" || source === "snapshot" || source === "seed" || source === "reference") {
                 setQuery({ ...query, source, page: 1 });
               }
             }}
-          >
-            <option value="all">Todas las fuentes</option>
-            <option value="live">LIVE · en vivo</option>
-            <option value="snapshot">SNAP · captura</option>
-            <option value="seed">SEED · sintético</option>
-            <option value="reference">REF · referencia</option>
-          </select>
-          <select
-            aria-label="País"
+          />
+          <Pick
+            label="País"
             value={query.country}
-            onChange={(event) => {
-              const country = event.target.value;
-              setQuery({
-                ...query,
-                country: country === "all" || isCountry(country) ? country : "PY",
-                page: 1,
-              });
-            }}
-          >
-            <option value="PY">PY</option>
-            <option value="all">Todos</option>
-            <option value="BR">BR</option>
-            <option value="CL">CL</option>
-            <option value="UY">UY</option>
-            <option value="AR">AR</option>
-          </select>
-          <select
-            aria-label="Orden"
+            options={COUNTRY_OPTIONS}
+            onChange={(country) => setQuery({ ...query, country: country === "all" || isCountry(country) ? country : "PY", page: 1 })}
+          />
+          <Pick
+            label="Orden"
             value={`${query.sort}:${query.dir}`}
-            onChange={(event) => {
-              const [sort, dir] = event.target.value.split(":");
+            options={SORT_OPTIONS}
+            onChange={(v) => {
+              const [sort, dir] = v.split(":");
               if (
                 (sort === "published" || sort === "deadline" || sort === "budget" || sort === "award" || sort === "spread") &&
                 (dir === "asc" || dir === "desc")
@@ -438,13 +444,7 @@ export function TerminalApp({ initial, initialMeta, initialQuery }: Props) {
                 setQuery({ ...query, sort, dir, page: 1 });
               }
             }}
-          >
-            <option value="published:desc">Publicación</option>
-            <option value="deadline:asc">Cierre</option>
-            <option value="budget:desc">Presupuesto</option>
-            <option value="award:desc">Adjudicado</option>
-            <option value="spread:desc">Desvío</option>
-          </select>
+          />
           <span className="count num">{total.toLocaleString("es-PY")} {total === 1 ? "resultado" : "resultados"}</span>
           </>
           ) : null}

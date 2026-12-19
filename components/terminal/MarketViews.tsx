@@ -1,5 +1,6 @@
 "use client";
 
+import { Pick } from "@/components/terminal/Pick";
 import { useState } from "react";
 import { CountryBars, TrendChart, countryColor } from "@/components/terminal/Charts";
 import { SourceTag } from "@/components/terminal/format-ui";
@@ -120,11 +121,7 @@ export function CrossView({
       <div className="command-line" style={{ padding: 0, border: 0 }}>
         <label>
           <span className="sub">Familia </span>
-          <select aria-label="Familia de referencia" value={family} onChange={(event) => onFamily(event.target.value)}>
-            {FAMILIES.map((item) => (
-              <option key={item.id} value={item.id}>{item.label}</option>
-            ))}
-          </select>
+          <Pick label="Familia de referencia" value={family} options={FAMILIES.map((f) => ({ value: f.id, label: f.label }))} onChange={onFamily} />
         </label>
       </div>
       <p className="note">

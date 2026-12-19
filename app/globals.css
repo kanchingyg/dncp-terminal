@@ -517,3 +517,38 @@ h1, h2, h3, p { margin: 0; }
 .card-tags { display: inline-flex; gap: 4px; }
 .card h2 { margin: 4px 0 2px; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .card-bot { margin-top: 6px; align-items: flex-end; }
+
+/* ui-sdk Select / SegmentedControl, flat terminal style */
+.pick-trigger {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-width: 92px; height: 26px; padding: 0 8px; text-align: left;
+}
+.pick-trigger::after { content: "▾"; color: var(--muted); font-size: 10px; }
+.pick-trigger[data-open] { border-color: var(--amber); }
+.pick-list {
+  background: var(--bg-2); border: 1px solid var(--line-strong); border-radius: 0;
+  padding: 2px 0; max-height: min(320px, 60vh); overflow-y: auto; min-width: 160px; z-index: 30;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+.pick-item { padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+.pick-item[data-highlighted] { background: #1a2026; color: var(--amber); }
+.pick-item[data-selected] { box-shadow: inset 2px 0 0 var(--amber); }
+
+[data-slot="segmented-control"] {
+  position: relative; display: inline-flex; border: 1px solid var(--line); background: var(--bg-2); height: 26px;
+}
+[data-slot="segmented-control-item"] {
+  position: relative; z-index: 1; height: 24px; border: 0; background: transparent; color: var(--muted); padding: 0 10px;
+}
+[data-slot="segmented-control-item"][data-checked], [data-slot="segmented-control-item"][aria-checked="true"] { color: var(--amber); }
+[data-slot="segmented-control-indicator"] {
+  position: absolute; z-index: 0; border: 1px solid var(--amber); background: var(--amber-dim);
+  left: var(--segmented-control-indicator-left, 0); top: var(--segmented-control-indicator-top, 0);
+  width: var(--segmented-control-indicator-width, 0); height: var(--segmented-control-indicator-height, 0);
+  transition: left 120ms ease, width 120ms ease;
+}
+[data-slot="segmented-control-indicator"]:not([data-visible]) { display: none; }
+[data-slot="segmented-control-indicator"][data-activation-direction="none"] { transition: none; }
+.rail-desvio { text-align: left; }
+.rail-desvio .desvio-cell { align-items: flex-start; text-align: left; }
+.rail-desvio .desvio-cell * { text-align: left; }

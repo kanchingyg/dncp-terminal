@@ -1,5 +1,6 @@
 "use client";
 
+import { Pick } from "@/components/terminal/Pick";
 import { useEffect, useState } from "react";
 import { FAMILIES, familyLabel } from "@/lib/families";
 import { formatCompact } from "@/lib/format";
@@ -105,12 +106,12 @@ export function WatchView({ onOpen }: { onOpen: (id: string) => void }) {
       <p className="note">Las líneas quedan guardadas en este navegador. Abrir un llamado arma un borrador de oferta; no se presenta nada.</p>
       <div className="watch-form">
         <input aria-label="Línea de producto" placeholder="Línea de producto" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <select aria-label="Familia a seguir" value={family} onChange={(event) => setFamily(event.target.value)}>
-          <option value="all">Todas las familias</option>
-          {FAMILIES.map((item) => (
-            <option key={item.id} value={item.id}>{item.label}</option>
-          ))}
-        </select>
+        <Pick
+          label="Familia a seguir"
+          value={family}
+          options={[{ value: "all", label: "Todas las familias" }, ...FAMILIES.map((f) => ({ value: f.id, label: f.label }))]}
+          onChange={setFamily}
+        />
         <button type="button" onClick={addLine}>AGREGAR</button>
       </div>
       {shown.map((line) => {
