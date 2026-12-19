@@ -4,7 +4,6 @@ import {
   formatDesvioPct,
   formatMedianBasis,
   formatOferenteUnico,
-  formatPlazo,
   MIN_MEDIAN_N,
   SPREAD_METHOD,
 } from "@/lib/stats";
@@ -57,37 +56,6 @@ export function SpreadTag({
         <a className="record-link" href={safeUrl} target="_blank" rel="noreferrer" title="Registro OCDS fuente">
           OCDS
         </a>
-      ) : null}
-    </span>
-  );
-}
-
-export function StatFlags({ row, withLinks = true }: { row: TenderDto; withLinks?: boolean }) {
-  const unico = formatOferenteUnico(row.bidderCount);
-  const plazo = formatPlazo(row.plazoDays);
-  return (
-    <span className="flag-row">
-      <SpreadTag
-        label={row.spreadLabel}
-        pct={row.spreadPct}
-        medianN={row.medianN}
-        medianSource={row.medianSource}
-        recordUrl={withLinks ? row.recordUrl : null}
-      />
-      {unico ? (
-        <span className="tag tag-below" title="Cantidad de oferentes según el registro OCDS. Dato descriptivo.">
-          {unico}
-        </span>
-      ) : null}
-      {plazo ? (
-        <span className="tag" title="Días entre publicación y cierre del llamado (OCDS tenderPeriod).">
-          {plazo}
-        </span>
-      ) : null}
-      {row.nivel5Id ? (
-        <span className="tag" title={`Nivel 5 DNCP → UNSPSC ${row.unspscId ?? "—"}`}>
-          N5 {row.nivel5Id}
-        </span>
       ) : null}
     </span>
   );

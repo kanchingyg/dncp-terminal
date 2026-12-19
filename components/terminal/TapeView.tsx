@@ -8,11 +8,11 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@ui-sdk/react/pagination";
-import { formatCompact, formatDay, formatUsd } from "@/lib/format";
+import { formatCompact, formatDay, formatUsd, safeHttps } from "@/lib/format";
 import { companyRuc } from "@/lib/pii";
 import type { TenderDto } from "@/lib/types";
 import { formatPlazo } from "@/lib/stats";
-import { DesvioCell, SourceTag, StatFlags, StatusTag } from "@/components/terminal/format-ui";
+import { DesvioCell, SourceTag, StatusTag } from "@/components/terminal/format-ui";
 
 type Props = {
   rows: TenderDto[];
@@ -48,8 +48,7 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
             <th>Estado</th>
             <th>Título</th>
             <th>Convocante</th>
-            <th className="num">Presup.</th>
-            <th className="num">Adjudic.</th>
+            <th className="num" title="Presupuesto; si ya se adjudicó, también el monto adjudicado">Monto</th>
             <th className="num">Desvío</th>
             <th className="num">Cierre</th>
           </tr>
@@ -73,8 +72,10 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
                 <span className="sub clip">{row.ocid} · {row.familyLabel}</span>
               </td>
               <td><span className="clip">{row.buyer}</span></td>
-              <td>{moneyPair(row.budgetPyg, row.budgetUsd)}</td>
-              <td>{moneyPair(row.awardPyg, row.awardUsd)}</td>
+              <td>
+                {moneyPair(row.budgetPyg, row.budgetUsd)}
+                {row.awardPyg != null ? <div className="sub num">adj. {formatCompact(row.awardPyg)}</div> : null}
+              </td>
               <td className="num"><DesvioCell row={row} /></td>
               <td className="num">
                 <div>{formatDay(row.deadline)}</div>
@@ -84,7 +85,7 @@ export function TapeView({ rows, total, page, pageSize, selected, onSelect, onOp
           ))}
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={7}>Ningún llamado con este filtro. Borrá la búsqueda o cambiá la fuente.</td>
+              <td colSpan={6}>Ningún llamado con este filtro. Borrá la búsqueda o cambiá la fuente.</td>
             </tr>
           ) : null}
         </tbody>
@@ -168,7 +169,11 @@ export function RailPreview({
       <div className="kv"><span>Proveedor</span><b className="clip">{row.supplierName ?? "—"}</b></div>
       {companyRuc(row.supplierId) ? <div className="kv"><span>Identificación</span><b>{companyRuc(row.supplierId)}</b></div> : null}
       <div className="section-label">VS. MEDIANA</div>
-      <StatFlags row={row} />
+      <DesvioCell row={row} />
+      {formatPlazo(row.plazoDays) ? <div className="kv"><span>Plazo</span><b>{formatPlazo(row.plazoDays)?.replace("PLAZO ", "")}</b></div> : null}
+      {safeHttps(row.recordUrl) ? (
+        <div className="kv"><span>Registro</span><b><a className="record-link" href={safeHttps(row.recordUrl) ?? undefined} target="_blank" rel="noreferrer">OCDS</a></b></div>
+      ) : null}
       {row.unspscId ? <div className="kv"><span>UNSPSC</span><b>{row.unspscId}{row.nivel5Id ? ` · N5 ${row.nivel5Id}` : ""}</b></div> : null}
       <p className="note">
         DESVÍO = (precio unitario − mediana de la familia en la misma unidad) / mediana. Cada familia mezcla especificaciones distintas. Es un dato estadístico, no una conclusión sobre el proveedor. Datos abiertos DNCP: CC-BY 4.0.
