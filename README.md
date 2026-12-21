@@ -64,6 +64,20 @@ bun run dev              # or: bun run build && bun run start -- -p 3210
 
 `tests/guardrails.test.ts` enforces the `ETHOS.md` wording ban, the no-round-pills rule from `AGENTS.md`, the 12/min DNCP bucket and the fixed host allowlist.
 
+## CLI for agents
+
+`bun cli.ts <command>` prints one JSON object and needs no install or running server. `bun cli.ts --help` lists every flag.
+
+```bash
+bun cli.ts search courier --since 2026-01-01 --amounts   # whole DNCP register, by title or ID
+bun cli.ts record 477290                                 # budget, awards, suppliers, every item's unit price
+bun cli.ts list --sync --status open --sort deadline --dir asc
+bun cli.ts medians --sync
+bun cli.ts suppliers --sync
+```
+
+`search` and `record` read DNCP live. `list`, `medians` and `suppliers` read the local cache: SNAP by default, LIVE with `--sync`, and SEED only with `--seed`. Exit code 0 is ok, 1 failed, 2 bad usage. Each run has its own request bucket, so leave a minute between large runs.
+
 ## HTTP API (read-only except sync)
 
 `GET /api/tenders`, `/api/tenders/{id}`, `/api/stats?family=`, `/api/benchmarks?family=`, `/api/suppliers?q=`, `/api/meta`, `/api/fx`; `POST /api/sync`, `POST /api/fx` (same-origin, capped body).

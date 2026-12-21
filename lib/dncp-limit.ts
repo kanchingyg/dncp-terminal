@@ -22,11 +22,16 @@ export function takeDncpSlot(now = Date.now()): boolean {
 
 export const DNCP_ORIGIN = "https://www.contrataciones.gov.py";
 
-export async function dncpFetch(pathAndQuery: string): Promise<
-  | { ok: true; status: number; body: unknown; remaining: number | null }
-  | { ok: false; status: number; rateLimited: boolean; message: string }
-> {
-  if (!pathAndQuery.startsWith("/datos/") && !pathAndQuery.startsWith("/documentos/")) {
+type DncpFailure = { ok: false; status: number; rateLimited: boolean; message: string };
+type DncpSuccess<T> = { ok: true; status: number; body: T; remaining: number | null };
+
+const ALLOWED_PATHS = ["/datos/", "/documentos/", "/buscador/licitaciones.csv?"] as const;
+
+export async function dncpText(
+  pathAndQuery: string,
+  accept = "text/csv,*/*",
+): Promise<DncpSuccess<string> | DncpFailure> {
+  if (!ALLOWED_PATHS.some((prefix) => pathAndQuery.startsWith(prefix))) {
     return { ok: false, status: 400, rateLimited: false, message: "Blocked path" };
   }
   if (!takeDncpSlot()) {
@@ -35,7 +40,7 @@ export async function dncpFetch(pathAndQuery: string): Promise<
   try {
     const response = await fetchLimited(`${DNCP_ORIGIN}${pathAndQuery}`, {
       timeoutMs: 20000,
-      accept: "application/json",
+      accept,
     });
     const remainingHeader = response.headers.get("x-ratelimit-remaining");
     const remaining = remainingHeader == null ? null : Number(remainingHeader);
@@ -48,10 +53,19 @@ export async function dncpFetch(pathAndQuery: string): Promise<
       return { ok: false, status: response.status, rateLimited: false, message: `DNCP ${response.status}` };
     }
     const text = await readLimitedResponse(response, MAX_BODY);
-    const body: unknown = JSON.parse(text);
-    return { ok: true, status: response.status, body, remaining: Number.isFinite(remaining) ? remaining : null };
+    return { ok: true, status: response.status, body: text, remaining: Number.isFinite(remaining) ? remaining : null };
   } catch (error) {
     const message = error instanceof Error ? error.message : "DNCP fetch failed";
     return { ok: false, status: 502, rateLimited: false, message };
+  }
+}
+
+export async function dncpFetch(pathAndQuery: string): Promise<DncpSuccess<unknown> | DncpFailure> {
+  const result = await dncpText(pathAndQuery, "application/json");
+  if (!result.ok) return result;
+  try {
+    return { ...result, body: JSON.parse(result.body) as unknown };
+  } catch {
+    return { ok: false, status: 502, rateLimited: false, message: "DNCP sent invalid JSON" };
   }
 }

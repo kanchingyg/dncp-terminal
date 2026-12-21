@@ -32,7 +32,7 @@ function moneyAmount(value: unknown, currency: string): number | null {
   return amount;
 }
 
-function lineFrom(value: unknown): LineItem | null {
+export function lineFrom(value: unknown): LineItem | null {
   const record = asRecord(value);
   if (!record) return null;
   const classes = extractClassifications(record);

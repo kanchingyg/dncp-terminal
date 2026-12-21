@@ -14,6 +14,7 @@ bun test
 bunx tsc --noEmit
 bun run build
 bun run start -- -p 3210 -H 127.0.0.1
+bun cli.ts --help        # JSON CLI for agents; SEED rows are off unless --seed
 ```
 
 ## Invariants
@@ -29,6 +30,7 @@ bun run start -- -p 3210 -H 127.0.0.1
 | Feed | Endpoint |
 |------|----------|
 | DNCP v3 search | `GET https://www.contrataciones.gov.py/datos/api/v3/doc/search/processes` |
+| DNCP portal search (CLI) | `GET https://www.contrataciones.gov.py/buscador/licitaciones.csv?nro_nombre_licitacion=…` |
 | DNCP v3 record | `GET .../ocds/record/{ocid}` |
 | DNCP pliego JSON | `GET .../documentos/download/pliego/{key}/{version}/json` |
 | PNCP notices | `GET https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao` |

@@ -13,7 +13,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const PRODUCT = [...sourceFiles("app"), ...sourceFiles("components"), ...sourceFiles("lib")];
+const PRODUCT = [...sourceFiles("app"), ...sourceFiles("components"), ...sourceFiles("lib"), join(ROOT, "cli.ts")];
 
 describe("ETHOS.md neutrality", () => {
   // Forbidden in product copy, badges, tooltips and comments. Matched as word starts, any case.
